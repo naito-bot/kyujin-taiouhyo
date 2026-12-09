@@ -77,7 +77,6 @@ function doPost(e){
     var act = req.action;
 
     if (act === 'create'){
-      if (req.consent !== true) return out_({ok:false,error:'consent_required'});
       if (!rate_('create', 30, 3600)) return out_({ok:false,error:'busy'});
       if (sh.getLastRow() >= MAX_ROWS) return out_({ok:false,error:'busy'});
       var json = validate_(req.data);
@@ -125,33 +124,8 @@ function doPost(e){
   }
 }
 
-/**
- * 初期設定（エディタから1回だけ手動実行）
- * 共有ドライブ「求人対応表_回答データ」と回答シートを作り、外部共有を禁止する。
+/*
+ * 初期設定（共有ドライブとシートの作成）は 2026-12 に済み。
+ * 権限をスプレッドシートだけに絞ったため、作成用の関数は削除した。
+ * 社内メンバーの追加は、Google ドライブの画面から共有ドライブに追加する。
  */
-function setup(){
-  var p = props_();
-  if (!p.getProperty('PEPPER')) p.setProperty('PEPPER', rand_(32));
-  if (p.getProperty('SHEET_ID')) { Logger.log('作成済み: ' + p.getProperty('SHEET_ID')); return; }
-  var drive = Drive.Drives.create({ name: '求人対応表_回答データ' }, Utilities.getUuid());
-  Drive.Drives.update({ restrictions: { domainUsersOnly: true, driveMembersOnly: true, copyRequiresWriterPermission: true } }, drive.id, { useDomainAdminAccess: false });
-  var ss = SpreadsheetApp.create('求人対応表_回答データ');
-  Drive.Files.update({}, ss.getId(), null, { addParents: drive.id, removeParents: DriveApp.getRootFolder().getId(), supportsAllDrives: true });
-  var sh = ss.getSheets()[0].setName(SHEET_NAME);
-  ['A:A','H:H','I:I','J:J'].forEach(function(a){ sh.getRange(a).setNumberFormat('@'); });
-  sh.getRange(1,1,1,HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
-  sh.setFrozenRows(1);
-  sh.hideColumns(8, 2);
-  var prot = sh.getRange('H:I').protect().setDescription('鍵ハッシュ（編集禁止）');
-  prot.setWarningOnly(true);
-  p.setProperty('SHEET_ID', ss.getId());
-  p.setProperty('DRIVE_ID', drive.id);
-  Logger.log('共有ドライブ: ' + drive.id + ' / シート: ' + ss.getUrl());
-}
-
-/** 社内メンバーを共有ドライブに追加（エディタから実行） */
-function addMember(email){
-  email = email || 'naito@kousotsusaiyo-bank.jp';
-  if (!/@kousotsusaiyo-bank\.jp$/.test(email)) throw new Error('社内アドレスのみ');
-  Drive.Permissions.create({ role:'fileOrganizer', type:'user', emailAddress:email }, props_().getProperty('DRIVE_ID'), { supportsAllDrives:true, sendNotificationEmail:false });
-}
