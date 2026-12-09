@@ -301,3 +301,10 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 /* 横に並べた列の下に余白を出さない：カードを列の高さまで伸ばす */
 .sheet.L1 .side,.sheet.L5 .side,.sheet.L6 .side{display:flex;flex-direction:column}
 .sheet.L1 .side .cards,.sheet.L5 .side .cards,.sheet.L6 .side .cards{flex:1;grid-auto-rows:1fr}
+/* 企業専用URLの帯・最初の画面 */
+.urlbar{display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12.5px;flex-wrap:wrap}
+.urlbar .ub-l{font-weight:700}
+.urlbar .ub-u{flex:1 1 240px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);user-select:all}
+.start{padding:22px}
+.start .in{font-size:17px}
+@media print{.urlbar{display:none !important}}

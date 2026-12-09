@@ -124,7 +124,8 @@
     changed();
   }
   var tmr;
-  function changed() { saveDraft(); renderSheet(); clearTimeout(tmr); tmr = setTimeout(function () { renderEditorValuesOnly(); }, 0); dirty = true; status(remote && remote.canEdit ? '未保存の変更があります' : ''); }
+  function changed() { saveDraft(); renderSheet(); clearTimeout(tmr); tmr = setTimeout(function () { renderEditorValuesOnly(); }, 0); dirty = true; if (remote && remote.canEdit) { status('入力中…'); clearTimeout(autoT); autoT = setTimeout(function () { save(true).catch(function () {}); }, 4000); } }
+  var autoT;
   var dirty = false;
 
   // ---------- 入力部品 ----------
@@ -379,17 +380,18 @@
       box.appendChild(h('div', { cls: 'warnbox' }, h('b', { text: 'まだ入っていない項目が' + total + '件あります' }),
         h('ul', {}, m.map(function (list, si) { return list.map(function (it) { return h('li', {}, h('button', { type: 'button', cls: 'link', text: STEPS[si].title + '：' + it[1], onclick: function () { goStep(si, it[0]); } })); }); }))));
     } else box.appendChild(h('div', { cls: 'okbox', text: '必須の項目はすべて入っています。' }));
-    box.appendChild(h('div', { cls: 'sub-title', text: 'オンラインに保存（編集用URL・閲覧用URLを発行）' }));
+    box.appendChild(h('div', { cls: 'sub-title', text: '保存とURL' }));
+    box.appendChild(h('p', { cls: 'muted small', text: '入力した内容は、自動で保存されます。あとで直すときは、編集用URLを開いてください。' }));
     box.appendChild(h('div', { cls: 'bigbtns' },
-      h('button', { type: 'button', cls: 'btn primary lg', onclick: function (e) { busy(e.currentTarget, save()); } }, remote ? '変更をオンラインに保存' : 'オンラインに保存する'),
+      h('button', { type: 'button', cls: 'btn primary lg', onclick: function (e) { busy(e.currentTarget, save()); } }, '今すぐ保存する'),
       h('button', { type: 'button', cls: 'btn lg', onclick: share }, '編集用URL・閲覧用URLを見る'),
       h('button', { type: 'button', cls: 'btn lg', onclick: pdf }, 'PDFにする（印刷）')));
     box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。' }));
     var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
       remote && remote.canEdit ? h('button', { type: 'button', cls: 'btn sm', text: 'URLを作り直す（古いURLを無効にする）', onclick: rotate }) : null,
       h('button', { type: 'button', cls: 'btn sm danger', text: '最初からやり直す（この画面の入力を消す）', onclick: function () {
-        if (!confirm('この画面の入力内容を消して、新しいシートを始めます。オンラインに保存済みの内容は消えません。よろしいですか。')) return;
-        state = blank(); markBase(); remote = null; step = 0; history.replaceState(null, '', location.pathname); saveDraft(); renderAll();
+        if (!confirm('この画面の入力内容を消して、別の企業のシートを始めます。保存済みの内容は、編集用URLからいつでも開けます。よろしいですか。')) return;
+        state = blank(); markBase(); remote = null; step = 0; history.replaceState(null, '', location.pathname); saveDraft(); renderAll(); urlBar(); showStart();
       } })));
     box.appendChild(more);
     return box;
@@ -602,50 +604,88 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
   }
-  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'URLが正しくないか、無効になっています', forbidden: '閲覧用のURLでは保存できません' };
+  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'URLが正しくないか、無効になっています', forbidden: '閲覧用のURLでは保存できません', no_company: '企業名を入れてください' };
   function errMsg(e) { return ERR[e.message] || '保存できませんでした。通信状況を確かめて、もう一度お試しください'; }
   function setHash(id, key) { history.replaceState(null, '', location.pathname + '#e=' + id + '.' + key); }
 
-  function save() {
-    if (remote && !remote.canEdit) return Promise.resolve();
+  function save(quiet) {
+    if (!remote) { showStart(); return Promise.reject(new Error('no_start')); }
+    if (!remote.canEdit) return Promise.resolve();
+    clearTimeout(autoT);
     status('保存しています…');
-    var p = remote ? api({ action: 'update', id: remote.id, key: remote.key, data: state }) :
-      api({ action: 'create', data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; if (typeof j.design === 'number') { state.design = j.design; saveDraft(); renderSheet(); } setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
-    return p.then(function () { dirty = false; status(savedAt()); toast('オンラインに保存しました'); }, function (e) { status(''); toast(errMsg(e), null, true); throw e; });
+    return api({ action: 'update', id: remote.id, key: remote.key, data: state })
+      .then(function () { dirty = false; status(savedAt()); if (!quiet) toast('保存しました'); }, function (e) { status('保存できませんでした'); toast(errMsg(e), null, true); throw e; });
+  }
+  // 最初に企業名を聞いて、その企業専用のURLとデザイン番号をもらう
+  function showStart() {
+    var d = $('startDlg'), i = $('startCo'), b = $('startGo'), m = $('startMsg');
+    i.value = state.company || ''; m.textContent = '';
+    function go() {
+      var co = i.value.trim();
+      if (!co) { m.textContent = '企業名を入れてください'; i.focus(); return; }
+      b.disabled = true; m.textContent = '準備しています…';
+      state.company = co;
+      api({ action: 'start', pool: NDESIGN, data: state }).then(function (j) {
+        remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true };
+        state.design = j.design; saveDraft(); markBase(); dirty = false;
+        setHash(j.id, j.editKey);
+        d.close(); renderAll(); urlBar(); status(savedAt());
+        share(true);
+      }, function (e) { m.textContent = errMsg(e); }).then(function () { b.disabled = false; });
+    }
+    b.onclick = go;
+    i.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go(); } };
+    d.addEventListener('cancel', function (e) { e.preventDefault(); });
+    if (!d.open) d.showModal();
+    setTimeout(function () { i.focus(); }, 50);
+  }
+  function urls() {
+    var base = location.origin + location.pathname;
+    return { edit: base + '#e=' + remote.id + '.' + remote.key, view: remote.viewKey ? base + '#v=' + remote.id + '.' + remote.viewKey : '' };
+  }
+  function copy(url) { navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }, function () { toast('コピーできませんでした。URLを選んでコピーしてください', null, true); }); }
+  // 画面の上にいつも出しておく、この企業専用のURL
+  function urlBar() {
+    var el = $('urlbar'); el.textContent = '';
+    if (!remote || !remote.canEdit) { el.hidden = true; return; }
+    var u = urls();
+    el.hidden = false;
+    el.appendChild(h('span', { cls: 'ub-l', text: '編集用URL（' + (state.company || '貴社') + ' 専用）' }));
+    el.appendChild(h('span', { cls: 'ub-u', text: u.edit }));
+    el.appendChild(h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { copy(u.edit); } }));
+    el.appendChild(h('button', { type: 'button', cls: 'btn sm', text: '閲覧用URLも見る', onclick: function () { share(); } }));
   }
   function rotate() {
     if (!confirm('今までのURL（編集用・閲覧用とも）が使えなくなります。よろしいですか。')) return;
     api({ action: 'rotate', id: remote.id, key: remote.key }).then(function (j) {
       remote.key = j.editKey; remote.viewKey = j.viewKey; setHash(remote.id, j.editKey);
-      try { sessionStorage.setItem('kt_view_' + remote.id, j.viewKey); } catch (_) {}
-      status('URLを作り直しました'); share();
+      urlBar(); status('URLを作り直しました'); share();
     }, function (e) { status(errMsg(e)); });
   }
-  function share() {
-    var go = remote && remote.canEdit ? Promise.resolve() : save();
-    go.then(function () {
-      var base = location.origin + location.pathname;
-      var vk = remote.viewKey; try { vk = vk || sessionStorage.getItem('kt_view_' + remote.id); } catch (_) {}
-      var b = $('shareBody'); b.textContent = '';
-      b.appendChild(h('h3', { text: '編集用URL・閲覧用URL' }));
-      function line(label, url, note) {
-        var i = h('input', { cls: 'in', readonly: true }); i.value = url;
-        return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }); } })), h('p', { cls: 'muted small', text: note }));
-      }
-      b.appendChild(line('編集用URL（社内の担当者だけ）', base + '#e=' + remote.id + '.' + remote.key, 'このURLを開くと内容を直せます。社外には渡さないでください。'));
-      if (vk) b.appendChild(line('閲覧用URL（社内の確認・回覧用）', base + '#v=' + remote.id + '.' + vk, '見るだけのURLです。内容は変えられません。'));
-      else b.appendChild(h('p', { cls: 'muted small', text: '閲覧用のURLは、このブラウザに残っていません。「URLを作り直す」で発行し直せます。' }));
-      $('shareDlg').showModal();
-    }, function () {});
+  function share(first) {
+    if (!remote) { showStart(); return; }
+    var u = urls(), b = $('shareBody'); b.textContent = '';
+    if (first) {
+      b.appendChild(h('h3', { text: (state.company || '貴社') + ' 専用のURLができました' }));
+      b.appendChild(h('p', { cls: 'small', text: 'このページのURLが、貴社専用のURLに変わりました。あとで続きを入力するときや、直したいときに使います。下の「コピー」を押してメモなどに貼るか、ブラウザのブックマークに入れておいてください。入力した内容は自動で保存されます。' }));
+    } else b.appendChild(h('h3', { text: '編集用URL・閲覧用URL' }));
+    function line(label, url, note) {
+      var i = h('input', { cls: 'in', readonly: true }); i.value = url;
+      return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { copy(url); } })), h('p', { cls: 'muted small', text: note }));
+    }
+    if (remote.canEdit) b.appendChild(line('編集用URL（社内の担当者だけ）', u.edit, 'このURLを開くと、続きの入力や修正ができます。社外には渡さないでください。'));
+    if (u.view) b.appendChild(line('閲覧用URL（社内の確認・回覧用）', u.view, '見るだけのURLです。内容は変えられません。'));
+    else if (remote.canEdit) b.appendChild(h('p', { cls: 'muted small', text: '閲覧用URLは、「その他の操作」の「URLを作り直す」で出せます。' }));
+    $('shareDlg').showModal();
   }
   function pdf() {
     var go = Promise.resolve();
     go.catch(function () {}).then(function () { document.title = '求人対応表_' + (state.company || '') + '_' + (state.sendDate || ''); var hs = location.hash; history.replaceState(null, '', location.pathname); window.print(); if (hs) history.replaceState(null, '', location.pathname + hs); document.title = '求人対応表メーカー'; });
   }
   $('btnSave').addEventListener('click', function (e) { var p = save(); busy(e.currentTarget, p); p.catch(function () {}); });
-  $('btnShare').addEventListener('click', share);
+  $('btnShare').addEventListener('click', function () { share(); });
   $('btnPdf').addEventListener('click', pdf);
-  window.addEventListener('beforeunload', function (e) { if (dirty && remote && remote.canEdit) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function (e) { if (dirty && remote && remote.canEdit) { save(true); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('resize', scalePaper);
   $('zoomBtn').addEventListener('click', function () { zoomFit = !zoomFit; scalePaper(); });
 
@@ -659,11 +699,11 @@
       status('読み込んでいます…');
       api({ action: 'get', id: m[2], key: m[3] }).then(function (j) {
         state = merge(blank(), j.data); markBase();
-        remote = { id: m[2], key: m[3], canEdit: j.canEdit && m[1] === 'e' };
+        remote = { id: m[2], key: m[3], canEdit: j.canEdit && m[1] === 'e', viewKey: m[1] === 'v' ? m[3] : (j.viewKey || '') };
         if (!remote.canEdit) document.body.classList.add('view-only');
-        renderAll(); status(remote.canEdit ? '' : '閲覧用');
+        renderAll(); urlBar(); status(remote.canEdit ? '' : '閲覧用');
       }, function (e) { status(errMsg(e)); markBase(); renderAll(); });
-    } else { loadDraft(); markBase(); renderAll(); }
+    } else { loadDraft(); markBase(); renderAll(); urlBar(); showStart(); }
   }
   boot();
 })();
