@@ -22,11 +22,13 @@
 <main class="layout">
   <aside id="editor" class="editor"></aside>
   <section class="stage">
-    <div id="overflow" class="overflow" hidden></div>
+    <div class="stagebar"><span class="muted small">シートの項目を押すと、その場で直せます</span><button id="zoomBtn" type="button" class="btn sm">実際の大きさで見る</button></div>
+    <div id="overflow" class="overflow" role="alert" hidden></div>
     <div class="paper-wrap"><article id="sheet" class="sheet"></article></div>
-    <p class="hint">シートの項目を押すと、その場で直せます。</p>
+    
   </section>
 </main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <dialog id="pop"><form method="dialog" class="pop"><div id="popBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
 <dialog id="shareDlg"><form method="dialog" class="pop"><div id="shareBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
 <script src="config.js"></script>
