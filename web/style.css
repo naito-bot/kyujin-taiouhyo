@@ -96,7 +96,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .sheet .tl div{display:grid;grid-template-columns:3.6em 1fr}
 .sheet .st div{border-left:3px solid #000;padding-left:2mm;margin:.7mm 0}
 .sheet .para p{margin:0 0 .6mm;white-space:pre-wrap}
-.sheet .para p.qt{font-weight:700;font-size:1.04em}
+.sheet .para b.qt{font-weight:700;font-size:1.04em}
 .sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
 .sheet h2{font-size:1em;margin:0 0 .8mm;padding:.3mm 0 .5mm;border-bottom:2px solid #000}
 .sheet dl{display:grid;grid-template-columns:8.2em 1fr;margin:0}
