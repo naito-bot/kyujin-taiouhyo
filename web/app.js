@@ -73,7 +73,7 @@
 
   function blank() {
     return {
-      v: 1, theme: 'hyo', size: 'm',
+      v: 1, theme: 'hyo', size: 'm', design: -1,
       sendDate: '', company: '', contact: '',
       lastYear: { hired: '', male: '', female: '', applicants: '' },
       jobs: [{ title: '', count: '', school: '', male: '', female: '', fumon: false }],
@@ -459,14 +459,31 @@
   function dl(rows) { var d = h('dl', {}); rows.forEach(function (r) { if (!r) return; d.appendChild(ed(r[0], h('dt', { text: r[1] }))); d.appendChild(ed(r[0], h('dd', {}, r[2]))); }); return d; }
   function man(v) { v = String(v || '').replace(/[,，]/g, ''); if (!/^\d+$/.test(v)) return v ? { n: v, u: '' } : null; var n = Number(v); return n >= 10000 ? { n: String(Math.round(n / 1000) / 10).replace(/\.0$/, ''), u: '万円' } : { n: n.toLocaleString('ja-JP'), u: '円' }; }
 
+  // デザイン番号（0〜49）。保存した順に、サーバーが番号を振る。保存前は社名から仮に決める
+  var NDESIGN = 50;
+  function designNo() {
+    if (typeof state.design === 'number' && state.design >= 0) return state.design % NDESIGN;
+    var t = String(state.company || ''), x = 0; for (var i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) >>> 0; return x % NDESIGN;
+  }
+  // 骨組み5種類：0 標準／1 左右2段／2 ストーリー／3 表が先／4 数字が主役
+  function assemble(c, B, L) {
+    function put(el) { if (el) c.appendChild(el); }
+    if (L === 1) { put(B.hero); c.appendChild(h('div', { cls: 'split' }, h('div', { cls: 'side' }, B.kpi, B.cards || null), h('div', { cls: 'main' }, B.appeal || null, B.two))); return; }
+    if (L === 2) { put(B.hero); put(B.appeal); put(B.cards); put(B.kpi); put(B.two); return; }
+    if (L === 3) { put(B.hero); put(B.kpi); put(B.two); put(B.appeal); put(B.cards); return; }
+    if (L === 4) { c.appendChild(h('div', { cls: 'top' }, B.hero, B.kpi)); put(B.appeal); put(B.cards); put(B.two); return; }
+    put(B.hero); put(B.kpi); put(B.appeal); put(B.cards); put(B.two);
+  }
   function renderSheet() {
     var s = state, el = $('sheet');
-    el.className = 'sheet';
+    var dz = designNo(), L = dz % 5, SK = Math.floor(dz / 5) % 10;
+    el.className = 'sheet L' + L + ' S' + SK;
     el.textContent = '';
     var c = h('div', { cls: 'content' });
     el.appendChild(c);
     // 見出し
-    c.appendChild(ed('head', h('div', { cls: 'hero' },
+    var B = {};
+    B.hero = (ed('head', h('div', { cls: 'hero' },
       h('div', {}, h('div', { cls: 't', text: '企業求人 対応表' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
       h('div', { cls: 'meta' }, '送付日　' + (fmtDate(s.sendDate) || '—'), h('br'), '企業の担当者　' + (s.contact || '—')))));
     // 数字カード
@@ -475,11 +492,11 @@
     var k = h('div', { cls: 'kpi' });
     [['jobs', '募集人数', total ? { n: String(total), u: '名' } : null], ['salary', '基本給', b], ['holiday', '年間休日', s.holiday.days ? { n: num(s.holiday.days), u: '日' } : null], ['work', '残業（月）', s.work.otMonth !== '' ? { n: num(s.work.otMonth), u: '時間' } : null]]
       .forEach(function (x) { k.appendChild(ed(x[0], h('div', {}, h('small', { text: x[1] }), h('big', {}, x[2] ? x[2].n : '—', x[2] ? h('span', { text: x[2].u }) : null)))); });
-    c.appendChild(k);
+    B.kpi = k;
     // 当社の魅力
     var ap = (s.appeal || []).filter(function (a) { return (a.title || '').trim() || (a.text || '').trim(); });
     if (ap.length) {
-      c.appendChild(ed('appeal', h('div', { cls: 'appeal' }, h('div', { cls: 'cap', text: '当社の魅力' }),
+      B.appeal = (ed('appeal', h('div', { cls: 'appeal' }, h('div', { cls: 'cap', text: '当社の魅力' }),
         h('div', { cls: 'cols n' + ap.length }, ap.map(function (a) { return h('div', {}, a.title ? h('h4', { text: a.title }) : null, a.text ? h('p', { text: a.text }) : null); })))));
     }
     // 選んだカード（並び順どおり）
@@ -496,9 +513,9 @@
         else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { if (key !== 'senpai') return h('p', { text: t }); return h('p', {}, String(t).split(/(「[^」]*」)/).map(function (seg) { return /^「/.test(seg) ? h('b', { cls: 'qt', text: seg }) : seg; })); }));
         else if (key === 'career') body = h('div', { cls: 'st' }, items.map(function (t) { return h('div', { text: t }); }));
         else body = h('ul', {}, items.map(function (t) { return h('li', { text: t }); }));
-        var cel = ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)); cel.classList.add('sp' + spans[g.childNodes.length]); g.appendChild(cel);
+        var cel = ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)); cel.classList.add(L === 1 ? 'sp6' : 'sp' + spans[g.childNodes.length]); g.appendChild(cel);
       });
-      c.appendChild(g);
+      B.cards = g;
     }
     // 一覧表（原本の必須項目）
     var ex = s.exam, w = s.work;
@@ -521,7 +538,8 @@
       ['env', '設備・住まい', '冷暖房 ' + (s.aircon || '—') + '／外国籍の方の応募 ' + ({OK:'可',NG:'要相談'}[s.foreign] || s.foreign || '—') + '／寮・社宅 ' + (s.dorm.has || '—') + (s.dorm.has === 'あり' && s.dorm.rent ? '（月 ' + num(s.dorm.rent) + '円）' : '')],
       ['career', 'キャリア形成', s.career || '—'], ['career', 'その他', s.others || '—']
     ]));
-    c.appendChild(h('div', { cls: 'two' }, left, right));
+    B.two = h('div', { cls: 'two' }, left, right);
+    assemble(c, B, L);
     el.appendChild(h('div', { cls: 'ft' }, h('span', { text: 'この表は、学校訪問の代わりにお送りしています。' }), h('span', { text: s.company || '' })));
     fit(); scalePaper();
   }
@@ -594,7 +612,7 @@
     if (!remote && !consent) { goStep(4, null); toast('保存の前に、同意のチェックを入れてください', null, true); return Promise.reject(new Error('consent_required')); }
     status('保存しています…');
     var p = remote ? api({ action: 'update', id: remote.id, key: remote.key, data: state }) :
-      api({ action: 'create', consent: true, data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
+      api({ action: 'create', consent: true, data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; if (typeof j.design === 'number') { state.design = j.design; saveDraft(); renderSheet(); } setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
     return p.then(function () { dirty = false; status(savedAt()); toast('オンラインに保存しました'); }, function (e) { status(''); toast(errMsg(e), null, true); throw e; });
   }
   function rotate() {

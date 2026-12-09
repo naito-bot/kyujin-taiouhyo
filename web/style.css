@@ -215,3 +215,48 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet .hero .co,.sheet .hero .catch,.sheet h4,.sheet .para p.qt,.sheet .card h3{word-break:auto-phrase;text-wrap:balance}
 .sheet .hero .meta{overflow-wrap:anywhere;word-break:auto-phrase}
 .sheet .appeal p,.sheet dd,.sheet .card li{text-wrap:pretty}
+
+/* ===== デザイン50種類 = 骨組み5（L0〜L4）× 見た目10（S0〜S9） ===== */
+/* L1 左右2段 */
+.sheet.L1 .split{display:grid;grid-template-columns:31% minmax(0,1fr);gap:3mm;margin-top:2.6mm}
+.sheet.L1 .side .kpi{grid-template-columns:1fr 1fr;border-top:2px solid #000}
+.sheet.L1 .side .kpi div{border-bottom:1px solid #000}
+.sheet.L1 .side .kpi div:nth-child(2n){border-right:0}
+.sheet.L1 .side .kpi div:nth-child(n+3){border-bottom:0}
+.sheet.L1 .main .two{grid-template-columns:1fr;gap:2mm}
+.sheet.L1 .main .appeal .cols{grid-template-columns:1fr;gap:1.6mm}
+.sheet.L1 .hero{border-bottom:2px solid #000}
+/* L2 ストーリー：魅力を上から順に読む */
+.sheet.L2 .hero{border-bottom:2px solid #000;margin-bottom:2.6mm}
+.sheet.L2 .appeal .cols{grid-template-columns:1fr;gap:1.4mm}
+.sheet.L2 .appeal .cols>div{display:grid;grid-template-columns:13em minmax(0,1fr);gap:3mm;border-top:.6px solid #aaa;padding-top:1.2mm}
+.sheet.L2 .appeal .cols>div:first-child{border-top:0;padding-top:0}
+.sheet.L2 .kpi{border-top:2px solid #000}
+/* L3 表が先（先生が見る項目を最初に） */
+.sheet.L3 .two{margin-bottom:2.8mm}
+.sheet.L3 .cards{margin-bottom:0}
+/* L4 数字が主役 */
+.sheet.L4 .top{display:grid;grid-template-columns:minmax(0,1fr) 40%;margin-bottom:2.6mm}
+.sheet.L4 .top .hero{border:2px solid #000;grid-template-columns:1fr;align-items:start}
+.sheet.L4 .top .hero .meta{text-align:left;border-left:0;padding-left:0;border-top:1px solid #000;padding-top:1.2mm}
+.sheet.L4 .top .kpi{grid-template-columns:1fr 1fr;border:2px solid #000;border-left:0;margin:0}
+.sheet.L4 .top .kpi div{display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid #000}
+.sheet.L4 .top .kpi div:nth-child(2n){border-right:0}
+.sheet.L4 .top .kpi div:nth-child(n+3){border-bottom:0}
+.sheet.L4 .top .kpi big{font-size:2.5em}
+
+/* 見た目：見出しの形（S0,S4,S8 下線／S1,S5,S9 左の太線／S2,S6 枠囲み／S3,S7 二重線） */
+.sheet.S1 h2,.sheet.S5 h2,.sheet.S9 h2,.sheet.S1 .card h3,.sheet.S5 .card h3,.sheet.S9 .card h3,.sheet.S1 .appeal .cap,.sheet.S5 .appeal .cap,.sheet.S9 .appeal .cap{border-bottom:0;border-left:4px solid #000;padding-left:2mm}
+.sheet.S2 h2,.sheet.S6 h2,.sheet.S2 .card h3,.sheet.S6 .card h3,.sheet.S2 .appeal .cap,.sheet.S6 .appeal .cap{border:1.2px solid #000;padding:.4mm 2mm;display:inline-block}
+.sheet.S2 .card h3,.sheet.S6 .card h3{display:block}
+.sheet.S3 h2,.sheet.S7 h2,.sheet.S3 .card h3,.sheet.S7 .card h3,.sheet.S3 .appeal .cap,.sheet.S7 .appeal .cap{border-bottom:3px double #000}
+/* 見た目：枠の形（S0〜S3 太線／S4〜S6 細線／S7〜S9 上下の線だけ） */
+.sheet.S4 .hero,.sheet.S5 .hero,.sheet.S6 .hero,.sheet.S4 .appeal,.sheet.S5 .appeal,.sheet.S6 .appeal,.sheet.S4 .kpi,.sheet.S5 .kpi,.sheet.S6 .kpi{border-width:1px}
+.sheet.S4 .card,.sheet.S5 .card,.sheet.S6 .card{border-width:.8px;border-radius:0}
+.sheet.S7 .hero,.sheet.S8 .hero,.sheet.S9 .hero,.sheet.S7 .appeal,.sheet.S8 .appeal,.sheet.S9 .appeal{border-left:0;border-right:0}
+.sheet.S7 .card,.sheet.S8 .card,.sheet.S9 .card{border-left:0;border-right:0;border-bottom:0;border-top-width:2px;padding-left:0;padding-right:0}
+.sheet.S7 .kpi,.sheet.S8 .kpi,.sheet.S9 .kpi{border-left:0;border-right:0}
+/* 見た目：数字の並べ方（S1,S3,S6,S8 は数字を左寄せ） */
+.sheet.S1 .kpi div,.sheet.S3 .kpi div,.sheet.S6 .kpi div,.sheet.S8 .kpi div{text-align:left;padding-left:3mm}
+/* 見た目：社名の大きさ（S2,S5,S8 は大きく） */
+.sheet.S2 .hero .co,.sheet.S5 .hero .co,.sheet.S8 .hero .co{font-size:2.35em}
