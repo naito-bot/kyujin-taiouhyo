@@ -482,7 +482,7 @@
         var x = EX[key], items = s.extras[key].items.filter(function (t) { return String(t).trim(); });
         var body;
         if (key === 'day') body = h('div', { cls: 'tl' }, items.map(function (t) { var m = /^(\d{1,2}[:：]\d{2})\s*(.*)$/.exec(t); return m ? h('div', {}, h('b', { text: m[1] }), h('span', { text: m[2] })) : h('div', {}, h('b', { text: '' }), h('span', { text: t })); }));
-        else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { return h('p', { cls: i === 0 && key === 'senpai' ? 'qt' : null, text: t }); }));
+        else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { if (key !== 'senpai') return h('p', { text: t }); return h('p', {}, String(t).split(/(「[^」]*」)/).map(function (seg) { return /^「/.test(seg) ? h('b', { cls: 'qt', text: seg }) : seg; })); }));
         else if (key === 'career') body = h('div', { cls: 'st' }, items.map(function (t) { return h('div', { text: t }); }));
         else body = h('ul', {}, items.map(function (t) { return h('li', { text: t }); }));
         g.appendChild(ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)));
