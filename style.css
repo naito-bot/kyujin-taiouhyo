@@ -308,3 +308,8 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .start{padding:22px}
 .start .in{font-size:17px}
 @media print{.urlbar{display:none !important}}
+.start .tabs{display:flex;gap:6px;margin:4px 0 6px}
+.start .tabs .segb{flex:1}
+.start .tabs .segb.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.start .fld{display:flex;flex-direction:column;gap:4px}
+.start .err{color:#b42318;min-height:1.2em;margin:0}
