@@ -390,7 +390,7 @@
     var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
       remote && remote.canEdit ? h('button', { type: 'button', cls: 'btn sm', text: 'URLを作り直す（古いURLを無効にする）', onclick: rotate }) : null,
       h('button', { type: 'button', cls: 'btn sm danger', text: '最初からやり直す（この画面の入力を消す）', onclick: function () {
-        if (!confirm('この画面の入力内容を消して、別の企業のシートを始めます。保存済みの内容は、編集用URLからいつでも開けます。よろしいですか。')) return;
+        if (!confirm('この画面の入力内容を消して、別の企業の求人対応表を新しく始めます。保存済みの内容は、編集用URLからいつでも開けます。よろしいですか。')) return;
         state = blank(); markBase(); remote = null; step = 0; history.replaceState(null, '', location.pathname); saveDraft(); renderAll(); urlBar(); showStart();
       } })));
     box.appendChild(more);
@@ -614,7 +614,7 @@
     clearTimeout(autoT);
     status('保存しています…');
     return api({ action: 'update', id: remote.id, key: remote.key, data: state })
-      .then(function () { dirty = false; status(savedAt()); if (!quiet) toast('保存しました'); }, function (e) { status('保存できませんでした'); toast(errMsg(e), null, true); throw e; });
+      .then(function () { dirty = false; status(savedAt()); if (!quiet) toast('保存しました'); }, function (e) { status('保存できませんでした。通信を確認して、もう一度お試しください'); toast(errMsg(e), null, true); throw e; });
   }
   // 最初に企業名を聞いて、その企業専用のURLとデザイン番号をもらう
   function showStart() {
@@ -650,7 +650,7 @@
     if (!remote || !remote.canEdit) { el.hidden = true; return; }
     var u = urls();
     el.hidden = false;
-    el.appendChild(h('span', { cls: 'ub-l', text: '編集用URL（' + (state.company || '貴社') + ' 専用）' }));
+    el.appendChild(h('span', { cls: 'ub-l', text: '編集用URL（' + (state.company || '貴社') + '専用）' }));
     el.appendChild(h('span', { cls: 'ub-u', text: u.edit }));
     el.appendChild(h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { copy(u.edit); } }));
     el.appendChild(h('button', { type: 'button', cls: 'btn sm', text: '閲覧用URLも見る', onclick: function () { share(); } }));
@@ -666,7 +666,7 @@
     if (!remote) { showStart(); return; }
     var u = urls(), b = $('shareBody'); b.textContent = '';
     if (first) {
-      b.appendChild(h('h3', { text: (state.company || '貴社') + ' 専用のURLができました' }));
+      b.appendChild(h('h3', { text: (state.company || '貴社') + '専用のURLができました' }));
       b.appendChild(h('p', { cls: 'small', text: 'このページのURLが、貴社専用のURLに変わりました。あとで続きを入力するときや、直したいときに使います。下の「コピー」を押してメモなどに貼るか、ブラウザのブックマークに入れておいてください。入力した内容は自動で保存されます。' }));
     } else b.appendChild(h('h3', { text: '編集用URL・閲覧用URL' }));
     function line(label, url, note) {
@@ -675,7 +675,7 @@
     }
     if (remote.canEdit) b.appendChild(line('編集用URL（社内の担当者だけ）', u.edit, 'このURLを開くと、続きの入力や修正ができます。社外には渡さないでください。'));
     if (u.view) b.appendChild(line('閲覧用URL（社内の確認・回覧用）', u.view, '見るだけのURLです。内容は変えられません。'));
-    else if (remote.canEdit) b.appendChild(h('p', { cls: 'muted small', text: '閲覧用URLは、「その他の操作」の「URLを作り直す」で出せます。' }));
+    else if (remote.canEdit) b.appendChild(h('p', { cls: 'muted small', text: '閲覧用URLは、「その他の操作」の「URLを作り直す」を押すと出せます（今までのURLは使えなくなります）。' }));
     $('shareDlg').showModal();
   }
   function pdf() {
