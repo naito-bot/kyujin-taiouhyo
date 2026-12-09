@@ -256,7 +256,7 @@
     ]; } },
     env: { title: '冷暖房・外国籍・寮', ctl: function () { return [
       row('冷暖房', radio('aircon', ['あり', 'なし'])),
-      row('外国籍', radio('foreign', ['OK', 'NG'])),
+      row('外国籍の方の応募', radio('foreign', ['可', '要相談'])),
       row('寮・社宅', radio('dorm.has', ['あり', 'なし'])),
       state.dorm.has === 'あり' ? inline(small('月', txt('dorm.rent', '', { num: 1 })), '円') : null
     ]; } },
@@ -408,7 +408,7 @@
       ['holiday', '休日', '年 ' + val(s.holiday.days, '日') + (pat ? '　' + pat : '') + (s.holiday.other ? '（' + s.holiday.other + '）' : '') + '／長期休暇：' + (lg || '—')],
       ['salary', '給与', '基本給 ' + val(s.salary.base, '円') + '／賞与 ' + (s.salary.bonus || '—') + (s.salary.other ? '／' + s.salary.other : '')],
       ['work', '勤務', '交替勤務 ' + (w.shift || '—') + (w.shift === 'あり' ? '（' + [w.shiftNote, (w.on || w.off) ? val(w.on, '勤') + val(w.off, '休') : ''].filter(Boolean).join('　') + '）' : '') + '／残業 ' + val(w.otMonth, '時間') + '／1か月・' + val(w.otDay, '時間') + '／1日'],
-      ['env', '設備・住まい', '冷暖房 ' + (s.aircon || '—') + '／外国籍 ' + (s.foreign || '—') + '／寮・社宅 ' + (s.dorm.has || '—') + (s.dorm.has === 'あり' && s.dorm.rent ? '（月 ' + num(s.dorm.rent) + '円）' : '')],
+      ['env', '設備・住まい', '冷暖房 ' + (s.aircon || '—') + '／外国籍の方の応募 ' + ({OK:'可',NG:'要相談'}[s.foreign] || s.foreign || '—') + '／寮・社宅 ' + (s.dorm.has || '—') + (s.dorm.has === 'あり' && s.dorm.rent ? '（月 ' + num(s.dorm.rent) + '円）' : '')],
       ['career', 'キャリア形成', s.career || '—'], ['career', 'その他', s.others || '—']
     ]));
     c.appendChild(h('div', { cls: 'two' }, left, right));
