@@ -1,0 +1,531 @@
+'use strict';
+(function () {
+  // ---------- 小道具 ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v == null || v === false) return;
+      if (k === 'text') el.textContent = v;
+      else if (k === 'cls') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) return c.forEach(function (x) { add(el, x); });
+    el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  function $(id) { return document.getElementById(id); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function fmtDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return '';
+    var d = new Date(s + 'T00:00:00');
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+  }
+  function num(v) { v = String(v == null ? '' : v).trim(); return /^\d+$/.test(v) ? Number(v).toLocaleString('ja-JP') : v; }
+  function joinSel(f) { return (f.sel || []).join('・'); }
+
+  // ---------- 選択肢つき項目（選んだものだけ表示・＋自分で追加） ----------
+  function chips(options, sel) { return { opts: options.slice(), sel: (sel || []).slice() }; }
+
+  // ---------- プラスアルファの部品 ----------
+  var EXTRAS = [
+    { key: 'kengaku', group: 'teacher', title: '応募前職場見学', presets: ['随時受け入れ（要事前連絡）', '保護者の同伴可', '所要時間 約2時間', '交通費支給'], ph: '（例：7月下旬〜8月末まで随時）' },
+    { key: 'senkou', group: 'teacher', title: '選考日程・結果通知', presets: ['選考日は応募書類到着後に個別調整', '結果は選考後7日以内に学校へ通知'], ph: '（例：9月中旬以降、順次選考）' },
+    { key: 'tsukin', group: 'teacher', title: '通勤', presets: ['自動車通勤可', 'バイク通勤可', '自転車通勤可', '駐車場無料', '通勤手当あり', '運転免許の取得支援あり', '最寄り駅から送迎あり'], ph: '（例：◯◯駅から徒歩10分）' },
+    { key: 'kenshu', group: 'teacher', title: '入社後の研修・サポート', presets: ['入社時研修あり', 'OJT（先輩が付いて指導）', 'メンター制度あり', '定期面談あり'], ph: '（例：最初の3か月は先輩と2人1組で作業）' },
+    { key: 'teichaku', group: 'teacher', title: '定着の状況', presets: [], ph: '（例：直近3年の高卒入社者 6名中5名が在籍）' },
+    { key: 'jisseki', group: 'teacher', title: '本校・近隣校からの採用実績', presets: [], ph: '（例：2024年 ◯◯高校 1名）' },
+    { key: 'day', group: 'company', title: '1日の流れ', presets: [], ph: '（例：8:00 朝礼・作業の確認）' },
+    { key: 'kyuka', group: 'company', title: '休日・休暇の特長', presets: ['完全週休2日制', '有給休暇の取得を推奨', '夏季・年末年始の連休あり'], ph: '（例：年間休日120日）' },
+    { key: 'kyuyo', group: 'company', title: '給与モデル', presets: [], ph: '（例：入社1年目 月給19万円＋賞与）' },
+    { key: 'senpai', group: 'company', title: '先輩社員の声', presets: [], ph: '（例：◯◯高校卒・入社2年目「…」）' },
+    { key: 'fukuri', group: 'company', title: '福利厚生', presets: ['社会保険完備', '退職金制度', '制服貸与', '食事補助', '住宅手当', '家族手当', '資格手当', '健康診断', '社員旅行', '育児休業の取得実績あり'], ph: '（例：誕生日休暇）' },
+    { key: 'career', group: 'company', title: 'キャリアステップ', presets: [], ph: '（例：3年目 班長 → 5年目 主任）' },
+    { key: 'shikaku', group: 'company', title: '資格取得の支援', presets: ['受験費用を会社負担', '講習の受講費用を会社負担', '合格後に資格手当'], ph: '（例：フォークリフト運転技能講習）' },
+    { key: 'message', group: 'company', title: '採用担当からひとこと', presets: [], ph: '（例：未経験でも安心して始められます）' }
+  ];
+  var EX = {}; EXTRAS.forEach(function (x) { EX[x.key] = x; });
+  function cardOrder() {
+    var o = (state.order || []).filter(function (k) { return EX[k]; });
+    EXTRAS.forEach(function (x) { if (o.indexOf(x.key) < 0) o.push(x.key); });
+    return o;
+  }
+  function moveCard(key, d) {
+    var o = cardOrder().filter(function (k) { var e = state.extras[k]; return e && e.on; });
+    var i = o.indexOf(key), j = i + d; if (i < 0 || j < 0 || j >= o.length) return;
+    o[i] = o[j]; o[j] = key;
+    var rest = cardOrder().filter(function (k) { return o.indexOf(k) < 0; });
+    state.order = o.concat(rest); changed(); refreshEditors();
+  }
+
+  var THEMES = [
+    { key: 'hyo', name: '表（原本に近い）' },
+    { key: 'obi', name: '見出し帯' },
+    { key: 'sen', name: 'すっきり線' },
+    { key: 'futa', name: '強み2段' }
+  ];
+
+  function blank() {
+    return {
+      v: 1, theme: 'hyo', size: 'm',
+      sendDate: '', company: '', contact: '',
+      lastYear: { hired: '', male: '', female: '', applicants: '' },
+      jobs: [{ title: '', count: '', school: '', male: '', female: '', fumon: false }],
+      exam: {
+        changed: '', changeNote: '',
+        interview: chips(['個人面接', '集団面接'], []),
+        aptitude: chips(['SPI', 'クレペリン'], []),
+        other: chips(['作文'], []),
+        academic: chips(['一般常識', '国語', '数学', '英語', '社会', '理科'], [])
+      },
+      points: '', ideal: '', overview: '', business: '',
+      location: '', transfer: { has: '', note: '' },
+      holiday: { days: '', pattern: chips(['土', '日', '祝'], []), other: '', long: chips(['GW', '夏季', '年末年始'], []) },
+      salary: { base: '', bonus: '', other: '' },
+      work: { shift: '', shiftNote: '', on: '', off: '', otMonth: '', otDay: '' },
+      aircon: '', foreign: '', dorm: { has: '', rent: '' },
+      career: '', others: '',
+      catchcopy: '', appeal: [], order: [],
+      extras: {}
+    };
+  }
+
+  // ---------- 状態 ----------
+  var state = blank();
+  var remote = null; // {id, key, canEdit, viewKey}
+  var DRAFT = 'kt_draft_v1';
+
+  function saveDraft() { try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch (_) {} }
+  function loadDraft() { try { var s = localStorage.getItem(DRAFT); if (s) state = merge(blank(), JSON.parse(s)); } catch (_) {} }
+  function merge(base, o) {
+    if (!o || typeof o !== 'object') return base;
+    Object.keys(base).forEach(function (k) {
+      if (!(k in o)) return;
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && k !== 'extras') base[k] = merge(base[k], o[k]);
+      else base[k] = o[k];
+    });
+    if (o.extras && typeof o.extras === 'object') base.extras = o.extras;
+    if (Array.isArray(o.appeal)) base.appeal = o.appeal.slice(0, 3);
+    if (Array.isArray(o.order)) base.order = o.order;
+    return base;
+  }
+
+  function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, state); }
+  function set(path, v) {
+    var ks = path.split('.'), o = state;
+    for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+    o[ks[ks.length - 1]] = v;
+    changed();
+  }
+  var tmr;
+  function changed() { saveDraft(); renderSheet(); clearTimeout(tmr); tmr = setTimeout(function () { renderEditorValuesOnly(); }, 0); dirty = true; status(remote && remote.canEdit ? '未保存の変更があります' : ''); }
+  var dirty = false;
+
+  // ---------- 入力部品 ----------
+  function txt(path, ph, opt) {
+    opt = opt || {};
+    var el = h(opt.area ? 'textarea' : 'input', { cls: 'in', placeholder: ph || '', 'data-path': path, maxlength: opt.max || (opt.area ? 400 : 80), rows: opt.area ? 3 : null, inputmode: opt.num ? 'numeric' : null });
+    el.value = get(path) || '';
+    el.addEventListener('input', function () { set(path, el.value); });
+    return el;
+  }
+  function radio(path, options) {
+    var wrap = h('div', { cls: 'seg' });
+    options.forEach(function (o) {
+      var b = h('button', { type: 'button', cls: 'segb' + (get(path) === o ? ' on' : ''), text: o, onclick: function () { set(path, get(path) === o ? '' : o); refreshEditors(); } });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  function chipField(path, ph) {
+    var f = get(path), wrap = h('div', { cls: 'chips' });
+    f.opts.forEach(function (o, i) {
+      var on = f.sel.indexOf(o) >= 0;
+      wrap.appendChild(h('button', { type: 'button', cls: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+        var s = f.sel.slice(), k = s.indexOf(o);
+        if (k >= 0) s.splice(k, 1); else s.push(o);
+        // 並びは選択肢の順に揃える
+        s.sort(function (a, b) { return f.opts.indexOf(a) - f.opts.indexOf(b); });
+        f.sel = s; changed(); refreshEditors();
+      } }, o, i >= f.base ? h('span', { cls: 'x', text: '×', title: '削除', onclick: function (ev) {
+        ev.stopPropagation(); f.opts.splice(f.opts.indexOf(o), 1); f.sel = f.sel.filter(function (x) { return x !== o; }); changed(); refreshEditors();
+      } }) : null));
+    });
+    var inp = h('input', { cls: 'in addin', placeholder: ph || '＋ 自分で追加（例：玉手箱）', maxlength: 40 });
+    function addIt() {
+      var v = inp.value.trim(); if (!v) return;
+      if (f.opts.indexOf(v) < 0) f.opts.push(v);
+      if (f.sel.indexOf(v) < 0) f.sel.push(v);
+      f.sel.sort(function (a, b) { return f.opts.indexOf(a) - f.opts.indexOf(b); });
+      inp.value = ''; changed(); refreshEditors();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addIt(); } });
+    wrap.appendChild(h('span', { cls: 'addrow' }, inp, h('button', { type: 'button', cls: 'btn sm', text: '追加', onclick: addIt })));
+    return wrap;
+  }
+  function row(label, ctl) { return h('div', { cls: 'row' }, h('span', { cls: 'lbl', text: label }), ctl); }
+  function inline() { return h('div', { cls: 'inline' }, Array.prototype.slice.call(arguments)); }
+  function small(label, el) { return h('span', { cls: 'sm-in' }, label ? h('span', { text: label }) : null, el); }
+
+  // 選択肢の「元からある数」を覚えておく（それより後は自分で足した物＝削除可）
+  function markBase() {
+    ['exam.interview', 'exam.aptitude', 'exam.other', 'exam.academic', 'holiday.pattern', 'holiday.long'].forEach(function (p) {
+      var f = get(p); var b = blank(); var bf = p.split('.').reduce(function (o, k) { return o[k]; }, b);
+      f.base = bf.opts.length;
+    });
+  }
+
+  // ---------- 項目ごとの編集部品（左の欄とポップアップで共用） ----------
+  var FIELDS = {
+    head: { title: '送付日・企業名・担当者', ctl: function () { return [
+      row('送付日', h('span', {}, (function () { var e = h('input', { type: 'date', cls: 'in' }); e.value = state.sendDate; e.addEventListener('input', function () { set('sendDate', e.value); }); return e; })())),
+      row('企業名', txt('company', '株式会社◯◯')),
+      row('企業の担当者', txt('contact', '人事部 山田 太郎（TEL 000-0000-0000）', { max: 100 })),
+      row('ひとことキャッチ（任意・40字まで）', txt('catchcopy', '（例：未経験からでも、3年で一通りの工程を任される職場です）', { max: 40 }))
+    ]; } },
+    appeal: { title: '当社の魅力（1〜3個）', ctl: function () {
+      var list = state.appeal.map(function (a, i) {
+        var t = h('input', { cls: 'in', maxlength: 24, placeholder: '見出し（例：3年で一人前になれる育て方）' }); t.value = a.title || '';
+        t.addEventListener('input', function () { a.title = t.value; changed(); });
+        var x = h('textarea', { cls: 'in', rows: 3, maxlength: 120, placeholder: '説明（80字ほどが目安）' }); x.value = a.text || '';
+        var cnt = h('span', { cls: 'muted small', text: (a.text || '').length + '字' });
+        x.addEventListener('input', function () { a.text = x.value; cnt.textContent = x.value.length + '字'; changed(); });
+        return h('div', { cls: 'job' }, t, x, h('div', { cls: 'exrow' }, cnt, h('span', { cls: 'flex1' }),
+          h('button', { type: 'button', cls: 'btn sm ghost', text: '削除', onclick: function () { state.appeal.splice(i, 1); changed(); refreshEditors(); } })));
+      });
+      return [list, state.appeal.length < 3 ? h('button', { type: 'button', cls: 'btn sm', text: '＋ 魅力を追加', onclick: function () { state.appeal.push({ title: '', text: '' }); changed(); refreshEditors(); } }) : null];
+    } },
+    lastYear: { title: '昨年度の採用状況', ctl: function () { return [
+      inline(small('採用', txt('lastYear.hired', '', { num: 1 })), '名', small('男子', txt('lastYear.male', '', { num: 1 })), '名', small('女子', txt('lastYear.female', '', { num: 1 })), '名'),
+      inline(small('応募者', txt('lastYear.applicants', '', { num: 1 })), '名')
+    ]; } },
+    jobs: { title: '今年度の求人', ctl: function () {
+      var list = state.jobs.map(function (j, i) {
+        var p = 'jobs.' + i + '.';
+        return h('div', { cls: 'job' },
+          row((i + 1) + '. 職種', txt(p + 'title', '製造スタッフ')),
+          inline(small('募集人数', txt(p + 'count', '', { num: 1 })), '名', small('本校応募可能', txt(p + 'school', '', { num: 1 })), '名'),
+          inline(small('男', txt(p + 'male', '', { num: 1 })), '名', small('女', txt(p + 'female', '', { num: 1 })), '名',
+            h('label', { cls: 'ck' }, (function () { var c = h('input', { type: 'checkbox' }); c.checked = !!j.fumon; c.addEventListener('change', function () { set(p + 'fumon', c.checked); }); return c; })(), '男女不問')),
+          state.jobs.length > 1 ? h('button', { type: 'button', cls: 'btn sm ghost', text: 'この職種を削除', onclick: function () { state.jobs.splice(i, 1); changed(); refreshEditors(); } }) : null);
+      });
+      return [list, state.jobs.length < 4 ? h('button', { type: 'button', cls: 'btn sm', text: '＋ 職種を追加', onclick: function () { state.jobs.push(blank().jobs[0]); changed(); refreshEditors(); } }) : null];
+    } },
+    exam: { title: '今年度の採用試験', ctl: function () { return [
+      row('昨年度からの変更', radio('exam.changed', ['なし', 'あり'])),
+      state.exam.changed === 'あり' ? row('変更の内容', txt('exam.changeNote', '（例：適性検査を追加）')) : null,
+      row('面接', chipField('exam.interview', '＋ 追加（例：グループ面接）')),
+      row('適性検査', chipField('exam.aptitude', '＋ 追加（例：玉手箱）')),
+      row('その他・作文', chipField('exam.other', '＋ 追加（例：実技試験（溶接の基礎））')),
+      row('学科試験', chipField('exam.academic', '＋ 追加（例：計算問題）'))
+    ]; } },
+    points: { title: '面接のポイント・求める人材', ctl: function () { return [
+      row('面接のポイント', txt('points', '（例：挨拶と、受け答えがはっきりしているかを見ます）', { area: 1 })),
+      row('求める人材', txt('ideal', '（例：コツコツ取り組める方）', { area: 1 }))
+    ]; } },
+    company: { title: '会社概要・事業内容', ctl: function () { return [
+      row('会社概要', txt('overview', '（例：創業1970年、従業員120名）', { area: 1 })),
+      row('事業内容', txt('business', '（例：自動車部品の製造）', { area: 1 }))
+    ]; } },
+    place: { title: '勤務地・転勤', ctl: function () { return [
+      row('勤務地', txt('location', '（例：◯◯県◯◯市（本社工場））', { max: 120 })),
+      row('転勤', radio('transfer.has', ['なし', 'あり'])),
+      state.transfer.has === 'あり' ? row('転勤の内容', txt('transfer.note', '（例：県内の2工場間のみ）')) : null
+    ]; } },
+    holiday: { title: '休日', ctl: function () { return [
+      inline(small('年間休日', txt('holiday.days', '', { num: 1 })), '日'),
+      row('休みの曜日', chipField('holiday.pattern', '＋ 追加（例：会社カレンダー）')),
+      row('その他', txt('holiday.other', '（例：第2土曜は出勤）')),
+      row('長期休暇', chipField('holiday.long', '＋ 追加（例：創立記念日）'))
+    ]; } },
+    salary: { title: '給与', ctl: function () { return [
+      inline(small('基本給', txt('salary.base', '', { num: 1 })), '円'),
+      row('賞与', txt('salary.bonus', '（例：年2回（昨年度実績 計3.5か月分））')),
+      row('その他', txt('salary.other', '（例：皆勤手当 5,000円）'))
+    ]; } },
+    work: { title: '勤務', ctl: function () { return [
+      row('交替勤務', radio('work.shift', ['なし', 'あり'])),
+      state.work.shift === 'あり' ? [row('交替の内容', txt('work.shiftNote', '（例：2交替・日勤／夜勤を週替わり）')), inline(small('', txt('work.on', '', { num: 1 })), '勤', small('', txt('work.off', '', { num: 1 })), '休')] : null,
+      inline(small('残業', txt('work.otMonth', '', { num: 1 })), '時間／1か月', small('', txt('work.otDay', '', { num: 1 })), '時間／1日')
+    ]; } },
+    env: { title: '冷暖房・外国籍・寮', ctl: function () { return [
+      row('冷暖房', radio('aircon', ['あり', 'なし'])),
+      row('外国籍', radio('foreign', ['OK', 'NG'])),
+      row('寮・社宅', radio('dorm.has', ['あり', 'なし'])),
+      state.dorm.has === 'あり' ? inline(small('月', txt('dorm.rent', '', { num: 1 })), '円') : null
+    ]; } },
+    career: { title: '入社後のキャリア形成・その他', ctl: function () { return [
+      row('キャリア形成', txt('career', '（例：入社3年で一通りの工程を担当）', { area: 1 })),
+      row('その他', txt('others', '', { area: 1 }))
+    ]; } }
+  };
+  var ORDER = ['head', 'appeal', 'lastYear', 'jobs', 'exam', 'points', 'company', 'place', 'holiday', 'salary', 'work', 'env', 'career'];
+
+  function extraCtl(key) {
+    var x = EX[key], d = state.extras[key] || { on: false, items: [] };
+    state.extras[key] = d;
+    var box = h('div', { cls: 'ex' });
+    if (x.presets.length) {
+      var pc = h('div', { cls: 'chips' });
+      x.presets.forEach(function (p) {
+        var on = d.items.indexOf(p) >= 0;
+        pc.appendChild(h('button', { type: 'button', cls: 'chip' + (on ? ' on' : ''), text: p, onclick: function () {
+          var k = d.items.indexOf(p); if (k >= 0) d.items.splice(k, 1); else d.items.push(p); changed(); refreshEditors();
+        } }));
+      });
+      box.appendChild(pc);
+    }
+    d.items.forEach(function (it, i) {
+      if (x.presets.indexOf(it) >= 0) return;
+      var e = h('input', { cls: 'in', maxlength: 120 }); e.value = it;
+      e.addEventListener('input', function () { d.items[i] = e.value; changed(); });
+      box.appendChild(h('div', { cls: 'exrow' }, e,
+        h('button', { type: 'button', cls: 'btn sm ghost', text: '↑', title: '上へ', onclick: function () { if (i > 0) { var t = d.items[i - 1]; d.items[i - 1] = d.items[i]; d.items[i] = t; changed(); refreshEditors(); } } }),
+        h('button', { type: 'button', cls: 'btn sm ghost', text: '削除', onclick: function () { d.items.splice(i, 1); changed(); refreshEditors(); } })));
+    });
+    var inp = h('input', { cls: 'in addin', placeholder: '＋ ' + x.ph, maxlength: 120 });
+    function addIt() { var v = inp.value.trim(); if (!v) return; d.items.push(v); inp.value = ''; changed(); refreshEditors(); }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addIt(); } });
+    box.appendChild(h('span', { cls: 'addrow' }, inp, h('button', { type: 'button', cls: 'btn sm', text: '追加', onclick: addIt })));
+    return box;
+  }
+
+  // ---------- 左の欄 ----------
+  var openSec = 'head';
+  function renderEditor() {
+    var ed = $('editor'); ed.textContent = '';
+    if (remote && !remote.canEdit) {
+      ed.appendChild(h('div', { cls: 'note' }, '閲覧用のURLで開いています。内容の変更はできません。'));
+      return;
+    }
+    ed.appendChild(h('div', { cls: 'sec-title', text: '必須の項目（学校の対応表と同じ項目）' }));
+    ORDER.forEach(function (k) {
+      var f = FIELDS[k];
+      var d = h('details', { cls: 'acc', open: openSec === k, 'data-sec': k }, h('summary', { text: f.title }), h('div', { cls: 'acc-body' }, f.ctl()));
+      d.addEventListener('toggle', function () { if (d.open) openSec = k; });
+      ed.appendChild(d);
+    });
+    ed.appendChild(h('div', { cls: 'sec-title', text: 'カード（チェックで載せる・↑↓で並べ替え）' }));
+    [['teacher', '先生が知りたいこと'], ['company', '会社が伝えたいこと']].forEach(function (g) {
+      ed.appendChild(h('div', { cls: 'sub-title', text: g[1] }));
+      EXTRAS.filter(function (x) { return x.group === g[0]; }).forEach(function (x) {
+        var d = state.extras[x.key] || { on: false, items: [] }; state.extras[x.key] = d;
+        var c = h('input', { type: 'checkbox' }); c.checked = !!d.on;
+        c.addEventListener('change', function () { d.on = c.checked; if (d.on) openSec = 'x_' + x.key; changed(); refreshEditors(); });
+        var det = h('details', { cls: 'acc ex-acc', open: d.on && openSec === 'x_' + x.key, 'data-sec': 'x_' + x.key },
+          h('summary', {}, h('label', { cls: 'ck', onclick: function (e) { e.stopPropagation(); } }, c, x.title),
+            d.on ? h('span', { cls: 'mv' }, h('button', { type: 'button', cls: 'btn sm ghost', text: '↑', title: '前へ', onclick: function (e) { e.preventDefault(); moveCard(x.key, -1); } }), h('button', { type: 'button', cls: 'btn sm ghost', text: '↓', title: '後ろへ', onclick: function (e) { e.preventDefault(); moveCard(x.key, 1); } })) : null),
+          d.on ? h('div', { cls: 'acc-body' }, extraCtl(x.key)) : h('div', { cls: 'acc-body muted', text: 'チェックを入れるとシートに追加されます。' }));
+        det.addEventListener('toggle', function () { if (det.open) openSec = 'x_' + x.key; });
+        ed.appendChild(det);
+      });
+    });
+    ed.appendChild(h('div', { cls: 'sec-title', text: '保存とURL' }));
+    ed.appendChild(h('p', { cls: 'muted small', text: '「オンラインに保存」を押すと、入力した内容（企業名・担当者名・電話番号を含みます）を、共有URLの発行と保存のために株式会社高卒採用バンクが預かります。同社の担当者が内容を確認することがあります。削除をご希望のときは、同社へご連絡ください。発行されるURLを知っている人は内容を見られるため、社外の第三者には渡さないでください。' }));
+    var cc = h('input', { type: 'checkbox', id: 'consent' }); cc.checked = !!(remote) || consent;
+    cc.addEventListener('change', function () { consent = cc.checked; });
+    ed.appendChild(h('label', { cls: 'ck' }, cc, '上記に同意して保存する'));
+    if (remote && remote.canEdit) ed.appendChild(h('button', { type: 'button', cls: 'btn sm ghost', text: 'URLを作り直す（古いURLを無効にする）', onclick: rotate }));
+    ed.appendChild(h('button', { type: 'button', cls: 'btn sm ghost', text: '最初からやり直す（この画面の入力を消す）', onclick: function () {
+      if (!confirm('この画面の入力内容を消して、新しいシートを始めます。オンラインに保存済みの内容は消えません。よろしいですか。')) return;
+      state = blank(); markBase(); remote = null; history.replaceState(null, '', location.pathname); saveDraft(); renderAll();
+    } }));
+  }
+  var consent = false;
+  function renderEditorValuesOnly() {}
+  function refreshEditors() {
+    var y = $('editor').scrollTop; renderEditor(); $('editor').scrollTop = y;
+    if ($('pop').open && popKey) fillPop(popKey);
+  }
+
+  // ---------- A4シート（確定デザイン：数字カード＋当社の魅力＋カード＋一覧表） ----------
+  function val(v, unit) { v = num(v); return v ? v + (unit || '') : '—'; }
+  function sel(f) { var s = joinSel(f); return s || '—'; }
+  var RO = function () { return remote && !remote.canEdit; };
+  function ed(key, el) { el.setAttribute('data-edit', key); if (!RO()) { el.tabIndex = 0; el.setAttribute('role', 'button'); } return el; }
+  function dl(rows) { var d = h('dl', {}); rows.forEach(function (r) { if (!r) return; d.appendChild(ed(r[0], h('dt', { text: r[1] }))); d.appendChild(ed(r[0], h('dd', {}, r[2]))); }); return d; }
+  function man(v) { v = String(v || '').replace(/[,，]/g, ''); if (!/^\d+$/.test(v)) return v ? { n: v, u: '' } : null; var n = Number(v); return n >= 10000 ? { n: String(Math.round(n / 1000) / 10).replace(/\.0$/, ''), u: '万円' } : { n: n.toLocaleString('ja-JP'), u: '円' }; }
+
+  function renderSheet() {
+    var s = state, el = $('sheet');
+    el.className = 'sheet';
+    el.textContent = '';
+    var c = h('div', { cls: 'content' });
+    el.appendChild(c);
+    // 見出し
+    c.appendChild(ed('head', h('div', { cls: 'hero' },
+      h('div', {}, h('div', { cls: 't', text: '企業求人 対応表' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
+      h('div', { cls: 'meta' }, '送付日　' + (fmtDate(s.sendDate) || '—'), h('br'), '企業の担当者　' + (s.contact || '—')))));
+    // 数字カード
+    var total = s.jobs.reduce(function (a, j) { return a + (Number(j.count) || 0); }, 0);
+    var b = man(s.salary.base);
+    var k = h('div', { cls: 'kpi' });
+    [['jobs', '募集人数', total ? { n: String(total), u: '名' } : null], ['salary', '基本給', b], ['holiday', '年間休日', s.holiday.days ? { n: num(s.holiday.days), u: '日' } : null], ['work', '残業（月）', s.work.otMonth !== '' ? { n: num(s.work.otMonth), u: '時間' } : null]]
+      .forEach(function (x) { k.appendChild(ed(x[0], h('div', {}, h('small', { text: x[1] }), h('big', {}, x[2] ? x[2].n : '—', x[2] ? h('span', { text: x[2].u }) : null)))); });
+    c.appendChild(k);
+    // 当社の魅力
+    var ap = (s.appeal || []).filter(function (a) { return (a.title || '').trim() || (a.text || '').trim(); });
+    if (ap.length) {
+      c.appendChild(ed('appeal', h('div', { cls: 'appeal' }, h('div', { cls: 'cap', text: '当社の魅力' }),
+        h('div', { cls: 'cols n' + ap.length }, ap.map(function (a) { return h('div', {}, a.title ? h('h4', { text: a.title }) : null, a.text ? h('p', { text: a.text }) : null); })))));
+    }
+    // 選んだカード（並び順どおり）
+    var on = cardOrder().filter(function (key) { var d = s.extras[key]; return d && d.on && d.items.some(function (t) { return String(t).trim(); }); });
+    if (on.length) {
+      var g = h('div', { cls: 'cards n' + Math.min(on.length, 3) });
+      on.forEach(function (key) {
+        var x = EX[key], items = s.extras[key].items.filter(function (t) { return String(t).trim(); });
+        var body;
+        if (key === 'day') body = h('div', { cls: 'tl' }, items.map(function (t) { var m = /^(\d{1,2}[:：]\d{2})\s*(.*)$/.exec(t); return m ? h('div', {}, h('b', { text: m[1] }), h('span', { text: m[2] })) : h('div', {}, h('b', { text: '' }), h('span', { text: t })); }));
+        else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { return h('p', { cls: i === 0 && key === 'senpai' ? 'qt' : null, text: t }); }));
+        else if (key === 'career') body = h('div', { cls: 'st' }, items.map(function (t) { return h('div', { text: t }); }));
+        else body = h('ul', {}, items.map(function (t) { return h('li', { text: t }); }));
+        g.appendChild(ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)));
+      });
+      c.appendChild(g);
+    }
+    // 一覧表（原本の必須項目）
+    var ex = s.exam, w = s.work;
+    var left = h('div', {}, h('h2', { text: '求人と採用試験' }), dl([
+      ['lastYear', '昨年度の採用', val(s.lastYear.hired, '名') + '（男子 ' + val(s.lastYear.male, '名') + '・女子 ' + val(s.lastYear.female, '名') + '）／応募者 ' + val(s.lastYear.applicants, '名')]
+    ].concat(s.jobs.map(function (j, i) {
+      return ['jobs', (i + 1) + '. 職種', h('span', {}, h('b', { text: j.title || '—' }), h('br'), '募集 ' + val(j.count, '名') + '／本校応募可能 ' + val(j.school, '名') + '（' + (j.fumon ? '男女不問' : '男 ' + val(j.male, '名') + '・女 ' + val(j.female, '名')) + '）')];
+    })).concat([
+      ['exam', '昨年度からの変更', (ex.changed || '—') + (ex.changed === 'あり' && ex.changeNote ? '（' + ex.changeNote + '）' : '')],
+      ['exam', '面接', sel(ex.interview)], ['exam', '適性検査', sel(ex.aptitude)], ['exam', 'その他・作文', sel(ex.other)], ['exam', '学科試験', sel(ex.academic)],
+      ['points', '面接のポイント', s.points || '—'], ['points', '求める人材', s.ideal || '—']
+    ])));
+    var pat = joinSel(s.holiday.pattern), lg = joinSel(s.holiday.long);
+    var right = h('div', {}, h('h2', { text: '会社と働き方' }), dl([
+      ['company', '会社概要', s.overview || '—'], ['company', '事業内容', s.business || '—'],
+      ['place', '勤務地', (s.location || '—') + '／転勤 ' + (s.transfer.has || '—') + (s.transfer.has === 'あり' && s.transfer.note ? '（' + s.transfer.note + '）' : '')],
+      ['holiday', '休日', '年 ' + val(s.holiday.days, '日') + (pat ? '　' + pat : '') + (s.holiday.other ? '（' + s.holiday.other + '）' : '') + '／長期休暇：' + (lg || '—')],
+      ['salary', '給与', '基本給 ' + val(s.salary.base, '円') + '／賞与 ' + (s.salary.bonus || '—') + (s.salary.other ? '／' + s.salary.other : '')],
+      ['work', '勤務', '交替勤務 ' + (w.shift || '—') + (w.shift === 'あり' ? '（' + [w.shiftNote, (w.on || w.off) ? val(w.on, '勤') + val(w.off, '休') : ''].filter(Boolean).join('　') + '）' : '') + '／残業 ' + val(w.otMonth, '時間') + '／1か月・' + val(w.otDay, '時間') + '／1日'],
+      ['env', '設備・住まい', '冷暖房 ' + (s.aircon || '—') + '／外国籍 ' + (s.foreign || '—') + '／寮・社宅 ' + (s.dorm.has || '—') + (s.dorm.has === 'あり' && s.dorm.rent ? '（月 ' + num(s.dorm.rent) + '円）' : '')],
+      ['career', 'キャリア形成', s.career || '—'], ['career', 'その他', s.others || '—']
+    ]));
+    c.appendChild(h('div', { cls: 'two' }, left, right));
+    el.appendChild(h('div', { cls: 'ft' }, h('span', { text: 'この表は、学校訪問の代わりにお送りしています。' }), h('span', { text: s.company || '' })));
+    fit();
+  }
+
+  // 文字の大きさを自動で決めて、A4をちょうど埋める（下限を下回るときは削る候補を出す）
+  var MIN_PT = 7.6, MAX_PT = 12;
+  function fit() {
+    var el = $('sheet'), c = el.querySelector('.content'), f = el.querySelector('.ft'), o = $('overflow');
+    var cs = getComputedStyle(el), mm = el.getBoundingClientRect().width / 210;
+    var avail = 297 * mm - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - f.offsetHeight - 2 * mm;
+    var lo = MIN_PT, hi = MAX_PT;
+    el.style.fontSize = lo + 'pt';
+    if (c.scrollHeight > avail) {
+      o.hidden = false; el.classList.add('is-over');
+      o.textContent = '文字を最小にしてもA4片面からはみ出しています。「当社の魅力」やカードの文章を短くするか、カードを減らしてください。';
+      return;
+    }
+    for (var i = 0; i < 16; i++) { var m = (lo + hi) / 2; el.style.fontSize = m + 'pt'; if (c.scrollHeight <= avail) lo = m; else hi = m; }
+    el.style.fontSize = lo + 'pt';
+    o.hidden = true; el.classList.remove('is-over');
+  }
+
+  // ---------- シートを押して、その場で直す ----------
+  var popKey = null;
+  function fillPop(key) {
+    var b = $('popBody'); b.textContent = '';
+    if (key.slice(0, 2) === 'x_') {
+      var x = EX[key.slice(2)];
+      b.appendChild(h('h3', { text: x.title }));
+      b.appendChild(extraCtl(x.key));
+      b.appendChild(h('button', { type: 'button', cls: 'btn sm ghost', text: 'この項目をシートから外す', onclick: function () { state.extras[x.key].on = false; changed(); refreshEditors(); $('pop').close(); } }));
+    } else {
+      b.appendChild(h('h3', { text: FIELDS[key].title }));
+      add(b, FIELDS[key].ctl());
+    }
+  }
+  function openPop(key) {
+    if (remote && !remote.canEdit) return;
+    popKey = key; fillPop(key); $('pop').showModal();
+  }
+  $('pop').addEventListener('close', function () { popKey = null; refreshEditors(); });
+  $('sheet').addEventListener('click', function (e) { var t = e.target.closest('[data-edit]'); if (t) openPop(t.getAttribute('data-edit')); });
+  $('sheet').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var t = e.target.closest('[data-edit]'); if (t) { e.preventDefault(); openPop(t.getAttribute('data-edit')); } } });
+
+  // ---------- 保存・共有（Apps Script） ----------
+  function status(t) { $('status').textContent = t || ''; }
+  function api(body) {
+    if (!window.KT_API) return Promise.reject(new Error('no_api'));
+    return fetch(window.KT_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
+  }
+  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', consent_required: '同意のチェックを入れてください', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'URLが正しくないか、無効になっています', forbidden: '閲覧用のURLでは保存できません' };
+  function errMsg(e) { return ERR[e.message] || '保存できませんでした。通信状況を確かめて、もう一度お試しください'; }
+  function setHash(id, key) { history.replaceState(null, '', location.pathname + '#e=' + id + '.' + key); }
+
+  function save() {
+    if (remote && !remote.canEdit) return Promise.resolve();
+    if (!remote && !consent) { status('同意のチェックを入れてから保存してください'); openSec = 'save'; var c = $('consent'); if (c) c.scrollIntoView({ block: 'center' }); return Promise.reject(new Error('consent_required')); }
+    status('保存しています…');
+    var p = remote ? api({ action: 'update', id: remote.id, key: remote.key, data: state }) :
+      api({ action: 'create', consent: true, data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
+    return p.then(function () { dirty = false; status('保存しました'); }, function (e) { status(errMsg(e)); throw e; });
+  }
+  function rotate() {
+    if (!confirm('今までのURL（編集用・閲覧用とも）が使えなくなります。よろしいですか。')) return;
+    api({ action: 'rotate', id: remote.id, key: remote.key }).then(function (j) {
+      remote.key = j.editKey; remote.viewKey = j.viewKey; setHash(remote.id, j.editKey);
+      try { sessionStorage.setItem('kt_view_' + remote.id, j.viewKey); } catch (_) {}
+      status('URLを作り直しました'); share();
+    }, function (e) { status(errMsg(e)); });
+  }
+  function share() {
+    var go = remote && remote.canEdit ? Promise.resolve() : save();
+    go.then(function () {
+      var base = location.origin + location.pathname;
+      var vk = remote.viewKey; try { vk = vk || sessionStorage.getItem('kt_view_' + remote.id); } catch (_) {}
+      var b = $('shareBody'); b.textContent = '';
+      b.appendChild(h('h3', { text: '共有用のURL' }));
+      function line(label, url, note) {
+        var i = h('input', { cls: 'in', readonly: true }); i.value = url;
+        return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { navigator.clipboard.writeText(url).then(function () { status('コピーしました'); }); } })), h('p', { cls: 'muted small', text: note }));
+      }
+      b.appendChild(line('編集用（社内の担当者だけ）', base + '#e=' + remote.id + '.' + remote.key, 'このURLを開くと内容を直せます。社外には渡さないでください。'));
+      if (vk) b.appendChild(line('閲覧用（社内の確認・回覧用）', base + '#v=' + remote.id + '.' + vk, '見るだけのURLです。内容は変えられません。'));
+      else b.appendChild(h('p', { cls: 'muted small', text: '閲覧用のURLは、このブラウザに残っていません。「URLを作り直す」で発行し直せます。' }));
+      $('shareDlg').showModal();
+    }, function () {});
+  }
+  function pdf() {
+    var go = Promise.resolve();
+    go.catch(function () {}).then(function () { document.title = '求人対応表_' + (state.company || '') + '_' + (state.sendDate || ''); var hs = location.hash; history.replaceState(null, '', location.pathname); window.print(); if (hs) history.replaceState(null, '', location.pathname + hs); document.title = '求人対応表メーカー'; });
+  }
+  $('btnSave').addEventListener('click', function () { save().catch(function () {}); });
+  $('btnShare').addEventListener('click', share);
+  $('btnPdf').addEventListener('click', pdf);
+  window.addEventListener('beforeunload', function (e) { if (dirty && remote && remote.canEdit) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('resize', fit);
+
+  function renderAll() { renderEditor(); renderSheet(); }
+
+  // ---------- 起動 ----------
+  if (window.top !== window.self) { document.body.textContent = 'このページは単独で開いてください。'; return; }
+  function boot() {
+    var m = /^#([ev])=([0-9a-f]{24})\.([0-9a-f]{32})$/.exec(location.hash);
+    if (m) {
+      status('読み込んでいます…');
+      api({ action: 'get', id: m[2], key: m[3] }).then(function (j) {
+        state = merge(blank(), j.data); markBase();
+        remote = { id: m[2], key: m[3], canEdit: j.canEdit && m[1] === 'e' };
+        if (!remote.canEdit) document.body.classList.add('view-only');
+        consent = true; renderAll(); status(remote.canEdit ? '' : '閲覧用');
+      }, function (e) { status(errMsg(e)); markBase(); renderAll(); });
+    } else { loadDraft(); markBase(); renderAll(); }
+  }
+  boot();
+})();

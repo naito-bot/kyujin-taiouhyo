@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow">
+<title>求人対応表メーカー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">求人対応表メーカー<span>学校へ郵送する A4片面シート</span></div>
+  <div class="actions">
+    <span id="status" class="status" aria-live="polite"></span>
+    <button id="btnSave" class="btn">オンラインに保存</button>
+    <button id="btnShare" class="btn">共有URL</button>
+    <button id="btnPdf" class="btn primary">PDFにする（印刷）</button>
+  </div>
+</header>
+<main class="layout">
+  <aside id="editor" class="editor"></aside>
+  <section class="stage">
+    <div id="overflow" class="overflow" hidden></div>
+    <div class="paper-wrap"><article id="sheet" class="sheet"></article></div>
+    <p class="hint">シートの項目を押すと、その場で直せます。</p>
+  </section>
+</main>
+<dialog id="pop"><form method="dialog" class="pop"><div id="popBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
+<dialog id="shareDlg"><form method="dialog" class="pop"><div id="shareBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

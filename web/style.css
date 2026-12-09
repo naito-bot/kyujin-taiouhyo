@@ -1,0 +1,129 @@
+:root{
+  --bg:#f3f4f6; --panel:#fff; --ink:#1f2328; --muted:#6b7280; --line:#d6d9de; --accent:#0f766e; --accent-ink:#fff; --soft:#e6f2f1;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16181b; --panel:#1f2226; --ink:#e7e9ec; --muted:#9aa1ab; --line:#353a41; --accent:#2bb3a6; --accent-ink:#0b1514; --soft:#1d3331; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-size:14px}
+button{font:inherit;color:inherit}
+.topbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px}
+.brand span{font-weight:400;color:var(--muted);font-size:12px;margin-left:10px}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{color:var(--muted);font-size:12px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 14px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn.ghost{background:transparent;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:0;height:calc(100vh - 56px)}
+.editor{overflow:auto;padding:12px 14px 60px;border-right:1px solid var(--line);background:var(--panel)}
+.stage{overflow:auto;padding:20px}
+.sec-title{margin:18px 0 8px;font-weight:700;font-size:13px;color:var(--accent)}
+.sub-title{margin:12px 0 6px;font-size:12px;color:var(--muted);font-weight:700}
+.acc{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--panel)}
+.acc>summary{cursor:pointer;padding:9px 12px;font-weight:600;list-style:none}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::before{content:"▸";display:inline-block;width:14px;color:var(--muted)}
+.acc[open]>summary::before{content:"▾"}
+.acc-body{padding:4px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-direction:column;gap:4px}
+.lbl{font-size:12px;color:var(--muted)}
+.in{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel);color:var(--ink);font:inherit}
+.in:focus{outline:2px solid var(--accent);outline-offset:-1px}
+textarea.in{resize:vertical}
+.inline{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sm-in{display:inline-flex;align-items:center;gap:4px}
+.sm-in .in{width:72px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.segb{border:1px solid var(--line);background:var(--panel);padding:5px 14px;border-radius:999px;cursor:pointer}
+.segb.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px dashed var(--line);background:transparent;padding:4px 11px;border-radius:999px;cursor:pointer;color:var(--muted)}
+.chip.on{border-style:solid;border-color:var(--accent);background:var(--soft);color:var(--ink);font-weight:600}
+.chip .x{margin-left:6px;color:var(--muted)}
+.addrow{display:flex;gap:6px;width:100%}
+.addrow .in{flex:1}
+.exrow{display:flex;gap:6px;align-items:center}
+.exrow .in{flex:1}
+.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.job{border-left:3px solid var(--soft);padding-left:8px;display:flex;flex-direction:column;gap:6px}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:1.6}
+.note{padding:12px;border-radius:10px;background:var(--soft)}
+.hint{color:var(--muted);font-size:12px;text-align:center}
+.overflow{max-width:794px;margin:0 auto 10px;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#7a4b00;border:1px solid #f0c27a;font-size:13px}
+dialog{border:none;border-radius:14px;padding:0;max-width:560px;width:calc(100vw - 32px);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.pop{padding:16px;display:flex;flex-direction:column;gap:10px;max-height:80vh;overflow:auto}
+.pop h3{margin:0 0 4px;font-size:15px}
+.pop-foot{display:flex;justify-content:flex-end}
+.share{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.view-only #btnSave,.view-only #btnShare{display:none}
+
+/* ===== A4 シート（確定デザイン・白黒・塗りつぶしなし） ===== */
+.paper-wrap{display:flex;justify-content:center}
+.sheet{flex:none;position:relative;width:210mm;height:297mm;overflow:hidden;background:#fff;color:#000;padding:8mm 9mm;
+  box-shadow:0 2px 14px rgba(0,0,0,.12);font-size:9.5pt;line-height:1.55;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+.sheet.is-over{outline:3px dashed #c2410c;outline-offset:-3px}
+.sheet [data-edit]{cursor:pointer}
+.sheet [data-edit]:hover{background:#f0f0f0}
+.sheet .hero{border:2px solid #000;border-bottom:1px solid #000;padding:3.4mm 4.4mm;display:grid;grid-template-columns:1fr auto;gap:4mm;align-items:end}
+.sheet .hero .t{font-size:.7em;letter-spacing:.35em;color:#444}
+.sheet .hero .co{font-size:2em;font-weight:800;line-height:1.2;margin:.4mm 0}
+.sheet .hero .catch{font-size:1.1em;font-weight:700}
+.sheet .hero .meta{font-size:.78em;text-align:right;line-height:1.7;border-left:1px solid #000;padding-left:4mm}
+.sheet .kpi{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid #000;border-top:0;margin-bottom:2.6mm}
+.sheet .kpi div{padding:1.6mm 2mm 1.2mm;text-align:center;border-right:1px solid #000}
+.sheet .kpi div:last-child{border-right:0}
+.sheet .kpi small{display:block;font-size:.72em;font-weight:700}
+.sheet .kpi big{font-size:1.85em;font-weight:800;line-height:1.1}
+.sheet .kpi big span{font-size:.45em;margin-left:.5mm}
+.sheet .appeal{border:2px solid #000;padding:2.2mm 3.4mm 2.4mm;margin-bottom:2.6mm}
+.sheet .appeal .cap{font-weight:800;font-size:1.05em;border-bottom:1.4px solid #000;padding-bottom:.5mm;margin-bottom:1.4mm}
+.sheet .appeal .cols{display:grid;gap:4mm}
+.sheet .appeal .n1{grid-template-columns:1fr}.sheet .appeal .n2{grid-template-columns:1fr 1fr}.sheet .appeal .n3{grid-template-columns:1fr 1fr 1fr}
+.sheet .appeal h4{margin:0 0 .5mm;font-size:.98em}
+.sheet .appeal p{margin:0;font-size:.92em;white-space:pre-wrap}
+.sheet .cards{display:grid;gap:2.4mm;margin-bottom:2.8mm}
+.sheet .cards.n1{grid-template-columns:1fr}.sheet .cards.n2{grid-template-columns:1fr 1fr}.sheet .cards.n3{grid-template-columns:1fr 1fr 1fr}
+.sheet .card{border:1.4px solid #000;padding:2mm 2.8mm}
+.sheet .card h3{margin:0 0 1mm;font-size:.95em;border-bottom:1.4px solid #000;padding-bottom:.5mm}
+.sheet .card ul{margin:0;padding-left:1.1em}
+.sheet .card li{margin:.2mm 0}
+.sheet .tl div{display:grid;grid-template-columns:3.6em 1fr}
+.sheet .st div{border-left:3px solid #000;padding-left:2mm;margin:.7mm 0}
+.sheet .para p{margin:0 0 .6mm;white-space:pre-wrap}
+.sheet .para p.qt{font-weight:700;font-size:1.04em}
+.sheet .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.sheet h2{font-size:1em;margin:0 0 .8mm;padding:.3mm 0 .5mm;border-bottom:2px solid #000}
+.sheet dl{display:grid;grid-template-columns:8.2em 1fr;margin:0}
+.sheet dt,.sheet dd{margin:0;padding:.6mm 0;border-bottom:.6px solid #aaa}
+.sheet dt{font-weight:700}
+.sheet dd{white-space:pre-wrap}
+.sheet .ft{position:absolute;left:9mm;right:9mm;bottom:6mm;border-top:1.2px solid #000;padding-top:1.2mm;font-size:7pt;display:flex;justify-content:space-between}
+.acc>summary{display:flex;align-items:center;gap:6px}
+.acc>summary .mv{margin-left:auto;display:inline-flex;gap:2px}
+
+@media (max-width: 900px){
+  .layout{grid-template-columns:1fr;height:auto}
+  .editor{border-right:0;border-bottom:1px solid var(--line)}
+  .stage{padding:16px;overflow-x:auto}
+  .paper-wrap{justify-content:flex-start}
+}
+
+@page{size:A4 portrait;margin:0}
+@media print{
+  body{background:#fff}
+  .topbar,.editor,.hint,.overflow,dialog{display:none !important}
+  .layout{display:block;height:auto}
+  .stage{padding:0;overflow:visible}
+  .sheet{box-shadow:none;outline:none !important}
+  .sheet [data-edit]:hover{background:none}
+}
+.flex1{flex:1}
+
+.sheet .nw{white-space:nowrap}
+.sheet dd,.sheet .catch,.sheet p,.sheet li{word-break:normal;overflow-wrap:normal;line-break:strict}

@@ -1,0 +1,11 @@
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;background:#fff;color:#111}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;font-size:8.8pt;line-height:1.45}
+.page{width:210mm;height:297mm;padding:9mm 10mm;overflow:hidden;position:relative}
+b,strong{font-weight:700}
+ul{margin:0;padding-left:1.1em}
+li{margin:.3mm 0}
+.muted{color:#555}
+.chk{display:inline-block;padding:0 1.6mm;border:.8px solid #111;border-radius:1mm;margin:0 .8mm .6mm 0;font-size:.95em;line-height:1.5}
+.note{font-size:7pt;color:#555}
