@@ -128,11 +128,14 @@
   var dirty = false;
 
   // ---------- 入力部品 ----------
+  function autoGrow(el) { if (el.tagName !== 'TEXTAREA') return; el.style.height = 'auto'; el.style.height = (el.scrollHeight + 2) + 'px'; }
   function txt(path, ph, opt) {
     opt = opt || {};
-    var el = h(opt.area ? 'textarea' : 'input', { cls: 'in', placeholder: ph || '', 'data-path': path, maxlength: opt.max || (opt.area ? 400 : 80), rows: opt.area ? 3 : null, inputmode: opt.num ? 'numeric' : null });
+    // 数字以外は、Enterで改行できる欄（入れた行数に合わせて高さが伸びる）
+    var el = h(opt.num ? 'input' : 'textarea', { cls: 'in' + (opt.num ? '' : ' grow'), placeholder: ph || '', 'data-path': path, maxlength: opt.max || (opt.area ? 400 : 120), rows: opt.num ? null : (opt.area ? 3 : 1), inputmode: opt.num ? 'numeric' : null });
     el.value = get(path) || '';
-    el.addEventListener('input', function () { set(path, el.value); });
+    el.addEventListener('input', function () { set(path, el.value); autoGrow(el); });
+    if (!opt.num) setTimeout(function () { autoGrow(el); }, 0);
     return el;
   }
   function radio(path, options) {
@@ -191,11 +194,11 @@
     ]; } },
     appeal: { title: '当社の魅力（1〜3個）', ctl: function () {
       var list = state.appeal.map(function (a, i) {
-        var t = h('input', { cls: 'in', maxlength: 24, placeholder: '見出し（例：3年で一人前になれる育て方）' }); t.value = a.title || '';
-        t.addEventListener('input', function () { a.title = t.value; changed(); });
+        var t = h('textarea', { cls: 'in grow', rows: 1, maxlength: 30, placeholder: '見出し（例：3年で一人前になれる育て方）' }); t.value = a.title || '';
+        t.addEventListener('input', function () { a.title = t.value; autoGrow(t); changed(); }); setTimeout(function () { autoGrow(t); }, 0);
         var x = h('textarea', { cls: 'in', rows: 3, maxlength: 120, placeholder: '説明（80字ほどが目安）' }); x.value = a.text || '';
         var cnt = h('span', { cls: 'muted small', text: (a.text || '').length + '字' });
-        x.addEventListener('input', function () { a.text = x.value; cnt.textContent = x.value.length + '字'; changed(); });
+        x.addEventListener('input', function () { a.text = x.value; cnt.textContent = x.value.length + '字'; autoGrow(x); changed(); }); setTimeout(function () { autoGrow(x); }, 0);
         return h('div', { cls: 'job' }, t, x, h('div', { cls: 'exrow' }, cnt, h('span', { cls: 'flex1' }),
           h('button', { type: 'button', cls: 'btn sm ghost', text: '削除', onclick: function () { state.appeal.splice(i, 1); changed(); refreshEditors(); } })));
       });
@@ -283,16 +286,17 @@
     }
     d.items.forEach(function (it, i) {
       if (x.presets.indexOf(it) >= 0) return;
-      var e = h('input', { cls: 'in', maxlength: 120 }); e.value = it;
-      e.addEventListener('input', function () { d.items[i] = e.value; changed(); });
+      var e = h('textarea', { cls: 'in grow', rows: 1, maxlength: 200 }); e.value = it; setTimeout(function () { autoGrow(e); }, 0);
+      e.addEventListener('input', function () { d.items[i] = e.value; autoGrow(e); changed(); });
       box.appendChild(h('div', { cls: 'exrow' }, e,
         h('button', { type: 'button', cls: 'btn sm ghost', text: '↑', title: '上へ', onclick: function () { if (i > 0) { var t = d.items[i - 1]; d.items[i - 1] = d.items[i]; d.items[i] = t; changed(); refreshEditors(); } } }),
         h('button', { type: 'button', cls: 'btn sm ghost', text: '削除', onclick: function () { d.items.splice(i, 1); changed(); refreshEditors(); } })));
     });
-    var inp = h('input', { cls: 'in addin', placeholder: '＋ ' + x.ph, maxlength: 120 });
+    var inp = h('textarea', { cls: 'in addin grow', rows: 1, placeholder: '＋ ' + x.ph, maxlength: 200 }); inp.addEventListener('input', function () { autoGrow(inp); });
     function addIt() { var v = inp.value.trim(); if (!v) return; d.items.push(v); inp.value = ''; changed(); refreshEditors(); }
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addIt(); } });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); addIt(); } });
     box.appendChild(h('span', { cls: 'addrow' }, inp, h('button', { type: 'button', cls: 'btn sm', text: '追加', onclick: addIt })));
+    box.appendChild(h('p', { cls: 'muted small hint2', text: 'Enterで追加、Shift＋Enterで改行できます。追加したあとも、欄の中でEnterを押せば改行できます。' }));
     return box;
   }
 
@@ -404,6 +408,7 @@
     ed.appendChild(nav);
     var st = STEPS[step];
     var body = h('div', { cls: 'stepbody' }, h('h2', { cls: 'sh' }, st.title), h('p', { cls: 'muted small sh-sub', text: st.sub }));
+    if (step < 4) body.appendChild(h('p', { cls: 'tip', text: '文章の欄では、Enterで改行できます。シートでも同じ位置で改行されます。' }));
     st.secs.forEach(function (k) {
       if (k === 'cards') { body.appendChild(h('section', { cls: 'blk', 'data-sec': 'cards' }, h('h3', { text: '載せるカード' }), cardsCtl())); return; }
       if (k === 'finish') { body.appendChild(finishCtl()); return; }
