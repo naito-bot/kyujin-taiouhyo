@@ -5,7 +5,7 @@
 
 ## 公開先
 - 画面：GitHub Pages（naito-bot/kyujin-taiouhyo、gh-pages ブランチ＝web/ を subtree split）
-- 保存：GAS（miraijob-cs@／scriptId は gas/.clasp.json）、デプロイ AKfycbws6xWIIGjICixsNkoFU7TrpRSgjwXwIGkdmlxSMghIND_pbfeEQJKDGqzGYuYlqnzF（@4）
+- 保存：GAS（miraijob-cs@／scriptId は gas/.clasp.json）、デプロイ AKfycbws6xWIIGjICixsNkoFU7TrpRSgjwXwIGkdmlxSMghIND_pbfeEQJKDGqzGYuYlqnzF（@5）
 - データ：共有ドライブ「求人対応表_回答データ」（0AKEnC_cpwcK9Uk9PVA）のシート「回答データ」
 - 公開手順：commit → `git push origin main` → `git branch -D gh-pages; git subtree split --prefix web -b gh-pages; git push -f origin gh-pages`。GASは `~/claude-projects/clasp-account.sh work` → gas/ で `clasp push -f` → `clasp deploy -i <上のID>`
 - web/index.html の `?v=` 版番号を、更新のたびに上げる（古い控えが使われるため）
@@ -16,7 +16,11 @@
 - カードは選んで並べ替え可能。4枚以上は段ごとに幅をそろえて余白を出さない
 - 先輩社員の声は「」の中だけ太字
 - 複数行の貼り付けは、1行ずつ別の項目になる（先輩の声・ひとことは除く）
-- デザイン25種類＝6要素（並べ方7・見出し5・数字4・表4・枠4・書体2）の組み合わせ。どの2種類も3要素以上ちがう（2026-12-10 本人「5種類ずつ似ている」→50から作り直し）。組み合わせは web/app.js の DESIGNS。初回保存の順にサーバーが番号（0〜24）を振り、データの design に残す。保存前は社名から仮決め
+- デザイン25種類＝6要素（並べ方7・見出し5・数字4・表4・枠4・書体2）の組み合わせ。どの2種類も3要素以上ちがう（2026-12-10 本人「5種類ずつ似ている」→50から作り直し）。組み合わせは web/app.js の DESIGNS。番号は最初の企業名の画面で決まる（下の「始め方」）
+- 始め方（2026-12-10 本人指示：相手企業の負担を減らすのが第一）：開くとまず企業名だけを聞く →「はじめる」でサーバーに登録し、その企業専用の編集用URLへ自動で切り替え、編集用URL・閲覧用URLの案内を出す。画面上の帯にいつも編集用URLを表示。入力は4秒後に自動保存
+- 同じ企業は同じデザイン：企業名を NFKC・小文字・空白なし・法人の種類（株式会社／有限会社／一般社団法人／(株) など、英語の Co.,Ltd./Inc. は末尾だけ）を除いてそろえ、そのハッシュごとに番号を覚える（スクリプトのプロパティ co_…）。初めての企業は SEQ の順に振る。表記ゆれでも同じ番号、ただし別のレコード（他社のデータは開けない）
+- デザインを増やすとき：web/app.js の DESIGNS の末尾に足し、style.css に形を足すだけ（管理画面なし）。画面がデザインの数（pool）をサーバーへ送り、新しい企業から広い範囲で振る。すでに振った企業の番号は変わらない。途中の削除・並べ替えはしない
+- 閲覧用URLの鍵は編集用の鍵から作る（viewKeyOf_）。編集用URLを開けば、いつでも閲覧用URLも出せる
 - 見本の画像：design/patterns/（p00〜p24.png と 一覧_デザイン25種類.png）
 - 同意文・同意チェックボックスは置かない（コンサル時に事前説明済みのため／本人判断）
 - URLの呼び方は「編集用URL」「閲覧用URL」に統一（右上ボタンは「URLを見る」）
@@ -29,5 +33,6 @@
 - 印刷確認：`bash tests/render.sh <json> <名前>` → tests/<名前>.png
 
 ## 残っている作業
+- 回答データのシートの「テスト（削除可）」2行（2026-12-10 の動作確認で作成）を消す（本人）
 - なし（テスト行の削除・試しデータの補完は不要と本人確認済み）
 - 新しく保存する流れは、権限を絞ったあとまだ実地で試していない（読み取りは確認済み）

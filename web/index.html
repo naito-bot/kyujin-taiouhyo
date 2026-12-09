@@ -7,18 +7,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <title>求人対応表メーカー</title>
-<link rel="stylesheet" href="style.css?v=202612101000">
+<link rel="stylesheet" href="style.css?v=202612101200">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">求人対応表メーカー<span>学校へ郵送する A4片面シート</span></div>
   <div class="actions">
     <span id="status" class="status" aria-live="polite"></span>
-    <button id="btnSave" class="btn">オンラインに保存</button>
+    <button id="btnSave" class="btn">保存</button>
     <button id="btnShare" class="btn">URLを見る</button>
     <button id="btnPdf" class="btn primary">PDFにする（印刷）</button>
   </div>
 </header>
+<div id="urlbar" class="urlbar" hidden></div>
 <main class="layout">
   <aside id="editor" class="editor"></aside>
   <section class="stage">
@@ -31,7 +32,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <dialog id="pop"><form method="dialog" class="pop"><div id="popBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
 <dialog id="shareDlg"><form method="dialog" class="pop"><div id="shareBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
-<script src="config.js?v=202612101000"></script>
-<script src="app.js?v=202612101000"></script>
+<dialog id="startDlg" aria-labelledby="startT"><div class="pop start"><h3 id="startT">求人対応表をつくる</h3><p class="small">はじめに、貴社の企業名を入れてください。貴社専用のURLとデザインを用意します。</p><input id="startCo" class="in" autocomplete="organization" placeholder="例：株式会社みらい工業"><p id="startMsg" class="muted small" aria-live="polite"></p><div class="pop-foot"><button id="startGo" type="button" class="btn primary lg">はじめる</button></div></div></dialog>
+<script src="config.js?v=202612101200"></script>
+<script src="app.js?v=202612101200"></script>
 </body>
 </html>

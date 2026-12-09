@@ -65,6 +65,29 @@ function validate_(data){
   return s;
 }
 
+// 企業名をそろえる：全角半角・空白・「株式会社」などの法人の種類を除いて比べる
+var CORP_ = ['特定非営利活動法人','一般社団法人','一般財団法人','公益社団法人','公益財団法人','社会福祉法人','医療法人社団','医療法人財団','医療法人','学校法人','宗教法人','農事組合法人','協同組合','株式会社','有限会社','合同会社','合資会社','合名会社','NPO法人','(株)','(有)','(同)','(社)','(財)','(医)','(福)','(学)'];
+function normCo_(name){
+  var s = String(name||'').normalize('NFKC').toLowerCase().replace(/[\s　]+/g,'');
+  CORP_.forEach(function(w){ s = s.split(w.toLowerCase()).join(''); });
+  s = s.replace(/,?(co\.?,?ltd\.?|inc\.?|ltd\.?|llc\.?|corp\.?|corporation)$/,'');
+  return s.replace(/^[,.・]+|[,.・]+$/g,'');
+}
+// デザイン番号：同じ企業（そろえた名前が同じ）には前と同じ番号。初めての企業には順番に振る
+// pool は画面側のデザインの数。数を増やしても、すでに振った企業の番号は変わらない
+function designFor_(norm, pool){
+  var p = props_(), k = 'co_' + hash_('co:' + norm).slice(0, 40);
+  var had = p.getProperty(k);
+  if (had !== null && had !== '') return Number(had);
+  var seq = Number(p.getProperty('SEQ') || 0);
+  var d = seq % pool;
+  p.setProperty('SEQ', String(seq + 1));
+  p.setProperty(k, String(d));
+  return d;
+}
+// 閲覧用の鍵は編集用の鍵から作る（編集用URLを持つ人は、いつでも閲覧用URLを出せる。逆はできない）
+function viewKeyOf_(ek){ return hash_('view:' + ek).slice(0, 32); }
+
 function doGet(){ return out_({ ok:true, service:'kyujin-taiouhyo' }); }
 
 function doPost(e){
@@ -76,13 +99,16 @@ function doPost(e){
     var sh = sheet_();
     var act = req.action;
 
-    if (act === 'create'){
-      if (!rate_('create', 30, 3600)) return out_({ok:false,error:'busy'});
+    if (act === 'start' || act === 'create'){
+      if (!rate_('create', 60, 3600)) return out_({ok:false,error:'busy'});
       if (sh.getLastRow() >= MAX_ROWS) return out_({ok:false,error:'busy'});
       var json = validate_(req.data);
-      var id = rand_(12), ek = rand_(16), vk = rand_(16), now = new Date();
+      var norm = normCo_(req.data.company);
+      if (!norm) return out_({ok:false,error:'no_company'});
+      var pool = Math.floor(Number(req.pool)); if (!(pool >= 1 && pool <= 1000)) pool = 25;
+      var id = rand_(12), ek = rand_(16), vk = viewKeyOf_(ek), now = new Date();
       lock.waitLock(10000);
-      var design = (sh.getLastRow() - 1) % 25;
+      var design = designFor_(norm, pool);
       var obj = JSON.parse(json); obj.design = design; json = JSON.stringify(obj);
       sh.appendRow([id, cell_(req.data.company), cell_(req.data.contact), cell_(req.data.sendDate), now, now, 1, hash_(ek), hash_(vk), json]);
       return out_({ok:true, id:id, editKey:ek, viewKey:vk, design:design});
@@ -98,7 +124,9 @@ function doPost(e){
     if (!canView){ Utilities.sleep(300); return out_({ok:false,error:'not_found'}); }
 
     if (act === 'get'){
-      return out_({ok:true, data:JSON.parse(vals[9]), canEdit:canEdit});
+      var r = {ok:true, data:JSON.parse(vals[9]), canEdit:canEdit};
+      if (canEdit){ var v = viewKeyOf_(key); if (safeEq_(hash_(v), String(vals[8]))) r.viewKey = v; }
+      return out_(r);
     }
     if (!canEdit) return out_({ok:false,error:'forbidden'});
 
@@ -111,7 +139,7 @@ function doPost(e){
       return out_({ok:true});
     }
     if (act === 'rotate'){
-      var ek2 = rand_(16), vk2 = rand_(16);
+      var ek2 = rand_(16), vk2 = viewKeyOf_(ek2);
       lock.waitLock(10000);
       sh.getRange(row,8,1,2).setValues([[hash_(ek2), hash_(vk2)]]);
       return out_({ok:true, editKey:ek2, viewKey:vk2});
