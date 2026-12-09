@@ -82,7 +82,7 @@ function doPost(e){
       var json = validate_(req.data);
       var id = rand_(12), ek = rand_(16), vk = rand_(16), now = new Date();
       lock.waitLock(10000);
-      var design = (sh.getLastRow() - 1) % 50;
+      var design = (sh.getLastRow() - 1) % 25;
       var obj = JSON.parse(json); obj.design = design; json = JSON.stringify(obj);
       sh.appendRow([id, cell_(req.data.company), cell_(req.data.contact), cell_(req.data.sendDate), now, now, 1, hash_(ek), hash_(vk), json]);
       return out_({ok:true, id:id, editKey:ek, viewKey:vk, design:design});
