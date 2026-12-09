@@ -1,11 +1,11 @@
-# 引き継ぎメモ：求人対応表メーカー（2026-12-09）
+# 引き継ぎメモ：求人対応表メーカー（2026-12-09 更新）
 
 ## 目的
 高校訪問できない企業が、求人票と一緒に郵送する「企業求人 対応表」（A4・片面・白黒）を、企業の担当者が自分で作れるツール。AI・費用ゼロ。URLで共有、PDF出力。
 
 ## 公開先
 - 画面：GitHub Pages（naito-bot/kyujin-taiouhyo、gh-pages ブランチ＝web/ を subtree split）
-- 保存：GAS（miraijob-cs@／scriptId は gas/.clasp.json）、デプロイ AKfycbws6xWIIGjICixsNkoFU7TrpRSgjwXwIGkdmlxSMghIND_pbfeEQJKDGqzGYuYlqnzF（@2）
+- 保存：GAS（miraijob-cs@／scriptId は gas/.clasp.json）、デプロイ AKfycbws6xWIIGjICixsNkoFU7TrpRSgjwXwIGkdmlxSMghIND_pbfeEQJKDGqzGYuYlqnzF（@3）
 - データ：共有ドライブ「求人対応表_回答データ」（0AKEnC_cpwcK9Uk9PVA）のシート「回答データ」
 - 公開手順：commit → `git push origin main` → `git branch -D gh-pages; git subtree split --prefix web -b gh-pages; git push -f origin gh-pages`。GASは `~/claude-projects/clasp-account.sh work` → gas/ で `clasp push -f` → `clasp deploy -i <上のID>`
 - web/index.html の `?v=` 版番号を、更新のたびに上げる（古い控えが使われるため）
@@ -17,6 +17,10 @@
 - 先輩社員の声は「」の中だけ太字
 - 複数行の貼り付けは、1行ずつ別の項目になる（先輩の声・ひとことは除く）
 - デザイン50種類＝骨組み5（標準／左右2段／ストーリー／表が先／数字が主役）×見た目10。初回保存の順にサーバーが番号（0〜49）を振り、データの design に残す。保存前は社名から仮決め
+- 同意文・同意チェックボックスは置かない（コンサル時に事前説明済みのため／本人判断）
+- URLの呼び方は「編集用URL」「閲覧用URL」に統一（右上ボタンは「URLを見る」）
+- デザインは自動で決めるだけ。担当者が選び直すボタンは作らない（本人判断）
+- GASの権限は spreadsheets のみ（Drive 高度なサービスと初期設定用の関数は削除済み。社内メンバーの追加はドライブの画面から）
 - セキュリティ：鍵はURLの#のみ、シートにはハッシュだけ、一覧取得なし、他社のデータは見えない
 
 ## 試しデータ
@@ -24,8 +28,5 @@
 - 印刷確認：`bash tests/render.sh <json> <名前>` → tests/<名前>.png
 
 ## 残っている作業
-- 回答データのシートから「テスト（削除可）」の行を消す（本人）
-- 同意文の削除依頼の連絡先を決める（今は「同社へご連絡ください」）
-- 舘乃の募集人数・試験内容・電話番号は資料になく空欄。社名の「舘」と屋号「館」の確認
-- 任意：GASの権限を drive→spreadsheets に絞る／「共有URL」と「閲覧用URL」の呼び方
-- 任意：デザインを本人が選び直すボタン（今は自動のみ）
+- なし（テスト行の削除・試しデータの補完は不要と本人確認済み）
+- 新しく保存する流れは、権限を絞ったあとまだ実地で試していない（読み取りは確認済み）
