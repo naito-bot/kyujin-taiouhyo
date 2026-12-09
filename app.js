@@ -295,6 +295,14 @@
     var inp = h('textarea', { cls: 'in addin grow', rows: 1, placeholder: '＋ ' + x.ph, maxlength: 200 }); inp.addEventListener('input', function () { autoGrow(inp); });
     function addIt() { var v = inp.value.trim(); if (!v) return; d.items.push(v); inp.value = ''; changed(); refreshEditors(); }
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); addIt(); } });
+    inp.addEventListener('paste', function (e) {
+      if (x.key === 'senpai' || x.key === 'message') return;
+      var t = (e.clipboardData || window.clipboardData).getData('text');
+      var lines = String(t).split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      if (lines.length < 2) return;
+      e.preventDefault(); lines.forEach(function (l) { d.items.push(l.slice(0, 200)); }); inp.value = ''; changed(); refreshEditors();
+      toast(lines.length + '行を、それぞれ別の項目として追加しました');
+    });
     box.appendChild(h('span', { cls: 'addrow' }, inp, h('button', { type: 'button', cls: 'btn sm', text: '追加', onclick: addIt })));
     box.appendChild(h('p', { cls: 'muted small hint2', text: 'Enterで追加、Shift＋Enterで改行できます。追加したあとも、欄の中でEnterを押せば改行できます。' }));
     return box;
@@ -477,7 +485,10 @@
     // 選んだカード（並び順どおり）
     var on = cardOrder().filter(function (key) { var d = s.extras[key]; return d && d.on && d.items.some(function (t) { return String(t).trim(); }); });
     if (on.length) {
-      var g = h('div', { cls: 'cards n' + Math.min(on.length, 3) });
+      var g = h('div', { cls: 'cards' });
+      var nRows = Math.ceil(on.length / 3), perRow = [], left = on.length;
+      for (var r = 0; r < nRows; r++) { var k = Math.ceil(left / (nRows - r)); perRow.push(k); left -= k; }
+      var spans = []; perRow.forEach(function (k) { for (var j = 0; j < k; j++) spans.push(6 / k); });
       on.forEach(function (key) {
         var x = EX[key], items = s.extras[key].items.filter(function (t) { return String(t).trim(); });
         var body;
@@ -485,7 +496,7 @@
         else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { if (key !== 'senpai') return h('p', { text: t }); return h('p', {}, String(t).split(/(「[^」]*」)/).map(function (seg) { return /^「/.test(seg) ? h('b', { cls: 'qt', text: seg }) : seg; })); }));
         else if (key === 'career') body = h('div', { cls: 'st' }, items.map(function (t) { return h('div', { text: t }); }));
         else body = h('ul', {}, items.map(function (t) { return h('li', { text: t }); }));
-        g.appendChild(ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)));
+        var cel = ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)); cel.classList.add('sp' + spans[g.childNodes.length]); g.appendChild(cel);
       });
       c.appendChild(g);
     }
