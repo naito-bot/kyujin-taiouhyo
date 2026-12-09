@@ -379,14 +379,10 @@
       box.appendChild(h('div', { cls: 'warnbox' }, h('b', { text: 'まだ入っていない項目が' + total + '件あります' }),
         h('ul', {}, m.map(function (list, si) { return list.map(function (it) { return h('li', {}, h('button', { type: 'button', cls: 'link', text: STEPS[si].title + '：' + it[1], onclick: function () { goStep(si, it[0]); } })); }); }))));
     } else box.appendChild(h('div', { cls: 'okbox', text: '必須の項目はすべて入っています。' }));
-    box.appendChild(h('div', { cls: 'sub-title', text: 'オンラインに保存（共有URLを発行）' }));
-    box.appendChild(h('p', { cls: 'muted small', text: '「オンラインに保存」を押すと、入力した内容（企業名・担当者名・電話番号を含みます）を、共有URLの発行と保存のために株式会社高卒採用バンクが預かります。同社の担当者が内容を確認することがあります。削除をご希望のときは、同社へご連絡ください。発行されるURLを知っている人は内容を見られるため、社外の第三者には渡さないでください。' }));
-    var cc = h('input', { type: 'checkbox', id: 'consent' }); cc.checked = !!(remote) || consent;
-    cc.addEventListener('change', function () { consent = cc.checked; renderEditor(); });
-    box.appendChild(h('label', { cls: 'ck big' }, cc, '上記に同意する'));
+    box.appendChild(h('div', { cls: 'sub-title', text: 'オンラインに保存（編集用URL・閲覧用URLを発行）' }));
     box.appendChild(h('div', { cls: 'bigbtns' },
-      h('button', { type: 'button', cls: 'btn primary lg', disabled: !(consent || remote), onclick: function (e) { busy(e.currentTarget, save()); } }, remote ? '変更をオンラインに保存' : 'オンラインに保存する'),
-      h('button', { type: 'button', cls: 'btn lg', onclick: share }, '共有URLを見る'),
+      h('button', { type: 'button', cls: 'btn primary lg', onclick: function (e) { busy(e.currentTarget, save()); } }, remote ? '変更をオンラインに保存' : 'オンラインに保存する'),
+      h('button', { type: 'button', cls: 'btn lg', onclick: share }, '編集用URL・閲覧用URLを見る'),
       h('button', { type: 'button', cls: 'btn lg', onclick: pdf }, 'PDFにする（印刷）')));
     box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。' }));
     var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
@@ -444,7 +440,6 @@
     var label = btn.textContent; btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = '保存しています…';
     p.then(function () {}, function () {}).then(function () { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = label; });
   }
-  var consent = false;
   function renderEditorValuesOnly() {}
   function refreshEditors() {
     var y = $('editor').scrollTop; renderEditor(); $('editor').scrollTop = y;
@@ -603,16 +598,15 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
   }
-  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', consent_required: '同意のチェックを入れてください', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'URLが正しくないか、無効になっています', forbidden: '閲覧用のURLでは保存できません' };
+  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'URLが正しくないか、無効になっています', forbidden: '閲覧用のURLでは保存できません' };
   function errMsg(e) { return ERR[e.message] || '保存できませんでした。通信状況を確かめて、もう一度お試しください'; }
   function setHash(id, key) { history.replaceState(null, '', location.pathname + '#e=' + id + '.' + key); }
 
   function save() {
     if (remote && !remote.canEdit) return Promise.resolve();
-    if (!remote && !consent) { goStep(4, null); toast('保存の前に、同意のチェックを入れてください', null, true); return Promise.reject(new Error('consent_required')); }
     status('保存しています…');
     var p = remote ? api({ action: 'update', id: remote.id, key: remote.key, data: state }) :
-      api({ action: 'create', consent: true, data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; if (typeof j.design === 'number') { state.design = j.design; saveDraft(); renderSheet(); } setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
+      api({ action: 'create', data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; if (typeof j.design === 'number') { state.design = j.design; saveDraft(); renderSheet(); } setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
     return p.then(function () { dirty = false; status(savedAt()); toast('オンラインに保存しました'); }, function (e) { status(''); toast(errMsg(e), null, true); throw e; });
   }
   function rotate() {
@@ -629,13 +623,13 @@
       var base = location.origin + location.pathname;
       var vk = remote.viewKey; try { vk = vk || sessionStorage.getItem('kt_view_' + remote.id); } catch (_) {}
       var b = $('shareBody'); b.textContent = '';
-      b.appendChild(h('h3', { text: '共有用のURL' }));
+      b.appendChild(h('h3', { text: '編集用URL・閲覧用URL' }));
       function line(label, url, note) {
         var i = h('input', { cls: 'in', readonly: true }); i.value = url;
         return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }); } })), h('p', { cls: 'muted small', text: note }));
       }
-      b.appendChild(line('編集用（社内の担当者だけ）', base + '#e=' + remote.id + '.' + remote.key, 'このURLを開くと内容を直せます。社外には渡さないでください。'));
-      if (vk) b.appendChild(line('閲覧用（社内の確認・回覧用）', base + '#v=' + remote.id + '.' + vk, '見るだけのURLです。内容は変えられません。'));
+      b.appendChild(line('編集用URL（社内の担当者だけ）', base + '#e=' + remote.id + '.' + remote.key, 'このURLを開くと内容を直せます。社外には渡さないでください。'));
+      if (vk) b.appendChild(line('閲覧用URL（社内の確認・回覧用）', base + '#v=' + remote.id + '.' + vk, '見るだけのURLです。内容は変えられません。'));
       else b.appendChild(h('p', { cls: 'muted small', text: '閲覧用のURLは、このブラウザに残っていません。「URLを作り直す」で発行し直せます。' }));
       $('shareDlg').showModal();
     }, function () {});
@@ -663,7 +657,7 @@
         state = merge(blank(), j.data); markBase();
         remote = { id: m[2], key: m[3], canEdit: j.canEdit && m[1] === 'e' };
         if (!remote.canEdit) document.body.classList.add('view-only');
-        consent = true; renderAll(); status(remote.canEdit ? '' : '閲覧用');
+        renderAll(); status(remote.canEdit ? '' : '閲覧用');
       }, function (e) { status(errMsg(e)); markBase(); renderAll(); });
     } else { loadDraft(); markBase(); renderAll(); }
   }
