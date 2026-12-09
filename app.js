@@ -454,15 +454,19 @@
   function dl(rows) { var d = h('dl', {}); rows.forEach(function (r) { if (!r) return; d.appendChild(ed(r[0], h('dt', { text: r[1] }))); d.appendChild(ed(r[0], h('dd', {}, r[2]))); }); return d; }
   function man(v) { v = String(v || '').replace(/[,，]/g, ''); if (!/^\d+$/.test(v)) return v ? { n: v, u: '' } : null; var n = Number(v); return n >= 10000 ? { n: String(Math.round(n / 1000) / 10).replace(/\.0$/, ''), u: '万円' } : { n: n.toLocaleString('ja-JP'), u: '円' }; }
 
-  // デザイン番号（0〜49）。保存した順に、サーバーが番号を振る。保存前は社名から仮に決める
-  var NDESIGN = 50;
+  // デザイン番号（0〜24）。保存した順に、サーバーが番号を振る。保存前は社名から仮に決める
+  // 1種類 = [並べ方L 0-6, 見出しH 0-4, 数字K 0-3, 表T 0-3, 枠C 0-3, 書体F 0-1]。どの2種類も3要素以上ちがう
+  var DESIGNS = [[0,0,0,0,0,0],[4,2,3,1,1,1],[6,1,1,2,2,0],[1,4,2,3,3,1],[3,3,1,0,1,0],[5,0,2,1,2,1],[2,3,0,3,3,0],[5,4,3,2,0,1],[4,1,2,0,3,0],[6,2,0,3,2,1],[2,0,3,2,1,0],[0,1,1,1,0,1],[1,4,3,0,2,0],[3,2,1,2,3,1],[1,3,2,1,0,0],[5,1,0,0,1,1],[3,2,3,3,0,0],[0,3,2,2,1,1],[5,4,1,1,3,0],[2,2,2,0,0,1],[6,0,3,0,3,1],[4,1,0,3,2,0],[6,0,1,2,1,1],[3,4,0,1,2,0],[4,3,2,3,0,1]];
+  var NDESIGN = DESIGNS.length;
   function designNo() {
     if (typeof state.design === 'number' && state.design >= 0) return state.design % NDESIGN;
     var t = String(state.company || ''), x = 0; for (var i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) >>> 0; return x % NDESIGN;
   }
-  // 骨組み5種類：0 標準／1 左右2段／2 ストーリー／3 表が先／4 数字が主役
+  // 並べ方7種類：0 標準／1 左に数字とカード／2 ストーリー／3 表が先／4 数字が主役／5 右にカード／6 3段
   function assemble(c, B, L) {
     function put(el) { if (el) c.appendChild(el); }
+    if (L === 5) { put(B.hero); put(B.kpi); c.appendChild(h('div', { cls: 'split' }, h('div', { cls: 'main' }, B.appeal || null, B.two), h('div', { cls: 'side' }, B.cards || null))); return; }
+    if (L === 6) { put(B.hero); put(B.kpi); put(B.appeal); var cols = B.two.childNodes; c.appendChild(h('div', { cls: 'tri' }, cols[0], cols[1], h('div', { cls: 'side' }, B.cards || null))); return; }
     if (L === 1) { put(B.hero); c.appendChild(h('div', { cls: 'split' }, h('div', { cls: 'side' }, B.kpi, B.cards || null), h('div', { cls: 'main' }, B.appeal || null, B.two))); return; }
     if (L === 2) { put(B.hero); put(B.appeal); put(B.cards); put(B.kpi); put(B.two); return; }
     if (L === 3) { put(B.hero); put(B.kpi); put(B.two); put(B.appeal); put(B.cards); return; }
@@ -471,8 +475,8 @@
   }
   function renderSheet() {
     var s = state, el = $('sheet');
-    var dz = designNo(), L = dz % 5, SK = Math.floor(dz / 5) % 10;
-    el.className = 'sheet L' + L + ' S' + SK;
+    var D = DESIGNS[designNo()], L = D[0];
+    el.className = 'sheet L' + L + ' H' + D[1] + ' K' + D[2] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5];
     el.textContent = '';
     var c = h('div', { cls: 'content' });
     el.appendChild(c);
@@ -480,7 +484,7 @@
     var B = {};
     B.hero = (ed('head', h('div', { cls: 'hero' },
       h('div', {}, h('div', { cls: 't', text: '企業求人 対応表' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
-      h('div', { cls: 'meta' }, '送付日　' + (fmtDate(s.sendDate) || '—'), h('br'), '企業の担当者　' + (s.contact || '—')))));
+      h('div', { cls: 'meta' }, h('span', { text: '送付日　' + (fmtDate(s.sendDate) || '—') }), h('span', { text: '企業の担当者　' + (s.contact || '—') })))));
     // 数字カード
     var total = s.jobs.reduce(function (a, j) { return a + (Number(j.count) || 0); }, 0);
     var b = man(s.salary.base);
@@ -508,7 +512,7 @@
         else if (key === 'senpai' || key === 'message') body = h('div', { cls: 'para' }, items.map(function (t, i) { if (key !== 'senpai') return h('p', { text: t }); return h('p', {}, String(t).split(/(「[^」]*」)/).map(function (seg) { return /^「/.test(seg) ? h('b', { cls: 'qt', text: seg }) : seg; })); }));
         else if (key === 'career') body = h('div', { cls: 'st' }, items.map(function (t) { return h('div', { text: t }); }));
         else body = h('ul', {}, items.map(function (t) { return h('li', { text: t }); }));
-        var cel = ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)); cel.classList.add(L === 1 ? 'sp6' : 'sp' + spans[g.childNodes.length]); g.appendChild(cel);
+        var cel = ed('x_' + key, h('div', { cls: 'card' }, h('h3', { text: x.title }), body)); cel.classList.add(L === 1 || L === 5 || L === 6 ? 'sp6' : 'sp' + spans[g.childNodes.length]); g.appendChild(cel);
       });
       B.cards = g;
     }

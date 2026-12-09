@@ -216,47 +216,88 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet .hero .meta{overflow-wrap:anywhere;word-break:auto-phrase}
 .sheet .appeal p,.sheet dd,.sheet .card li{text-wrap:pretty}
 
-/* ===== デザイン50種類 = 骨組み5（L0〜L4）× 見た目10（S0〜S9） ===== */
-/* L1 左右2段 */
+/* ===== デザイン25種類 = 並べ方L × 見出しH × 数字K × 表T × 枠C × 書体F（組み合わせは app.js の DESIGNS） ===== */
+.sheet .hero .meta span{display:block}
 .sheet.L1 .split{display:grid;grid-template-columns:31% minmax(0,1fr);gap:3mm;margin-top:2.6mm}
-.sheet.L1 .side .kpi{grid-template-columns:1fr 1fr;border-top:2px solid #000}
-.sheet.L1 .side .kpi div{border-bottom:1px solid #000}
-.sheet.L1 .side .kpi div:nth-child(2n){border-right:0}
-.sheet.L1 .side .kpi div:nth-child(n+3){border-bottom:0}
+.sheet.L1 .side .kpi{grid-template-columns:1fr 1fr;margin-bottom:2.6mm}
 .sheet.L1 .main .two{grid-template-columns:1fr;gap:2mm}
-.sheet.L1 .main .appeal .cols{grid-template-columns:1fr;gap:1.6mm}
-.sheet.L1 .hero{border-bottom:2px solid #000}
-/* L2 ストーリー：魅力を上から順に読む */
-.sheet.L2 .hero{border-bottom:2px solid #000;margin-bottom:2.6mm}
+.sheet.L5 .main .two{gap:3mm}
+.sheet.L5 .main dl{grid-template-columns:6.8em minmax(0,1fr)}
+.sheet.L5 .main .appeal .cols>div{display:grid;grid-template-columns:12em minmax(0,1fr);gap:3mm}
+.sheet.L1 .main .appeal .cols,.sheet.L5 .main .appeal .cols{grid-template-columns:1fr;gap:1.6mm}
+.sheet.L2 .hero{margin-bottom:2.6mm}
 .sheet.L2 .appeal .cols{grid-template-columns:1fr;gap:1.4mm}
 .sheet.L2 .appeal .cols>div{display:grid;grid-template-columns:13em minmax(0,1fr);gap:3mm;border-top:.6px solid #aaa;padding-top:1.2mm}
 .sheet.L2 .appeal .cols>div:first-child{border-top:0;padding-top:0}
-.sheet.L2 .kpi{border-top:2px solid #000}
-/* L3 表が先（先生が見る項目を最初に） */
 .sheet.L3 .two{margin-bottom:2.8mm}
 .sheet.L3 .cards{margin-bottom:0}
-/* L4 数字が主役 */
-.sheet.L4 .top{display:grid;grid-template-columns:minmax(0,1fr) 40%;margin-bottom:2.6mm}
-.sheet.L4 .top .hero{border:2px solid #000;grid-template-columns:1fr;align-items:start}
+.sheet.L4 .top{display:grid;grid-template-columns:minmax(0,1fr) 40%;gap:0;margin-bottom:2.6mm}
+.sheet.L4 .top .hero{grid-template-columns:1fr;align-items:start}
 .sheet.L4 .top .hero .meta{text-align:left;border-left:0;padding-left:0;border-top:1px solid #000;padding-top:1.2mm}
-.sheet.L4 .top .kpi{grid-template-columns:1fr 1fr;border:2px solid #000;border-left:0;margin:0}
-.sheet.L4 .top .kpi div{display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid #000}
-.sheet.L4 .top .kpi div:nth-child(2n){border-right:0}
-.sheet.L4 .top .kpi div:nth-child(n+3){border-bottom:0}
+.sheet.L4 .top .kpi{grid-template-columns:1fr 1fr;margin:0}
+.sheet.L4 .top .kpi div{display:flex;flex-direction:column;justify-content:center}
 .sheet.L4 .top .kpi big{font-size:2.5em}
-
-/* 見た目：見出しの形（S0,S4,S8 下線／S1,S5,S9 左の太線／S2,S6 枠囲み／S3,S7 二重線） */
-.sheet.S1 h2,.sheet.S5 h2,.sheet.S9 h2,.sheet.S1 .card h3,.sheet.S5 .card h3,.sheet.S9 .card h3,.sheet.S1 .appeal .cap,.sheet.S5 .appeal .cap,.sheet.S9 .appeal .cap{border-bottom:0;border-left:4px solid #000;padding-left:2mm}
-.sheet.S2 h2,.sheet.S6 h2,.sheet.S2 .card h3,.sheet.S6 .card h3,.sheet.S2 .appeal .cap,.sheet.S6 .appeal .cap{border:1.2px solid #000;padding:.4mm 2mm;display:inline-block}
-.sheet.S2 .card h3,.sheet.S6 .card h3{display:block}
-.sheet.S3 h2,.sheet.S7 h2,.sheet.S3 .card h3,.sheet.S7 .card h3,.sheet.S3 .appeal .cap,.sheet.S7 .appeal .cap{border-bottom:3px double #000}
-/* 見た目：枠の形（S0〜S3 太線／S4〜S6 細線／S7〜S9 上下の線だけ） */
-.sheet.S4 .hero,.sheet.S5 .hero,.sheet.S6 .hero,.sheet.S4 .appeal,.sheet.S5 .appeal,.sheet.S6 .appeal,.sheet.S4 .kpi,.sheet.S5 .kpi,.sheet.S6 .kpi{border-width:1px}
-.sheet.S4 .card,.sheet.S5 .card,.sheet.S6 .card{border-width:.8px;border-radius:0}
-.sheet.S7 .hero,.sheet.S8 .hero,.sheet.S9 .hero,.sheet.S7 .appeal,.sheet.S8 .appeal,.sheet.S9 .appeal{border-left:0;border-right:0}
-.sheet.S7 .card,.sheet.S8 .card,.sheet.S9 .card{border-left:0;border-right:0;border-bottom:0;border-top-width:2px;padding-left:0;padding-right:0}
-.sheet.S7 .kpi,.sheet.S8 .kpi,.sheet.S9 .kpi{border-left:0;border-right:0}
-/* 見た目：数字の並べ方（S1,S3,S6,S8 は数字を左寄せ） */
-.sheet.S1 .kpi div,.sheet.S3 .kpi div,.sheet.S6 .kpi div,.sheet.S8 .kpi div{text-align:left;padding-left:3mm}
-/* 見た目：社名の大きさ（S2,S5,S8 は大きく） */
-.sheet.S2 .hero .co,.sheet.S5 .hero .co,.sheet.S8 .hero .co{font-size:2.35em}
+.sheet.L5 .split{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:3.4mm}
+.sheet.L6 .tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3.4mm}
+.sheet.L6 .tri dl{grid-template-columns:6.6em minmax(0,1fr)}
+.sheet.L6 .appeal .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sheet.L1 .cards,.sheet.L5 .cards,.sheet.L6 .cards{margin-bottom:0}
+.sheet.K0.L1 .side .kpi{border-top:2px solid #000}
+.sheet.K0.L4 .top .kpi{border:2px solid #000;border-left:0}
+.sheet.K0.L1 .side .kpi div,.sheet.K0.L4 .top .kpi div{border-bottom:1px solid #000}
+.sheet.K0.L1 .side .kpi div:nth-child(2n),.sheet.K0.L4 .top .kpi div:nth-child(2n){border-right:0}
+.sheet.K0.L1 .side .kpi div:nth-child(n+3),.sheet.K0.L4 .top .kpi div:nth-child(n+3){border-bottom:0}
+.sheet.H1 .hero{border:0;border-bottom:3px double #000;grid-template-columns:1fr;text-align:center;padding:0 0 2mm;gap:1.4mm}
+.sheet.H1 .hero .co{font-size:2.5em;letter-spacing:.06em}
+.sheet.H1 .hero .meta{border-left:0;padding-left:0;text-align:center}
+.sheet.H1 .hero .meta span{display:inline;margin:0 3mm}
+.sheet.H1 .kpi{margin-top:2.4mm}
+.sheet.H2 .hero{border:0;border-top:7px solid #000;border-bottom:1px solid #000;padding:2.6mm 0 2.2mm}
+.sheet.H2 .hero .co{font-size:2.3em}
+.sheet.H2 .hero .meta{border-left:0}
+.sheet.H2 .hero .t{letter-spacing:.1em;font-weight:700;color:#000}
+.sheet.H3 .hero{border:2px solid #000;align-items:center}
+.sheet.H3 .hero>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:3.4mm;align-items:center}
+.sheet.H3 .hero .t{grid-row:1 / span 2;writing-mode:vertical-rl;letter-spacing:.25em;font-size:.82em;font-weight:800;color:#000;border-right:1.4px solid #000;padding-right:2.6mm;align-self:stretch;text-align:center}
+.sheet.H3 .hero .co,.sheet.H3 .hero .catch{grid-column:2}
+.sheet.H4 .hero{border:0;grid-template-columns:1fr;padding:0 0 1.8mm;gap:1mm}
+.sheet.H4 .hero .co{font-size:2.7em;border-bottom:3px solid #000;padding-bottom:.8mm;margin-bottom:1mm}
+.sheet.H4 .hero .meta{border-left:0;padding-left:0;text-align:left;display:flex;gap:7mm}
+.sheet.H4.L4 .top .hero .meta{display:block}
+.sheet.K1 .kpi{border:0;border-bottom:2px solid #000;padding:1.6mm 0;margin-top:1mm}
+.sheet.K1 .kpi div{text-align:left;border-right:0;border-left:1.6px solid #000;padding:0 0 0 3mm}
+.sheet.K1 .kpi big{font-size:2.4em}
+.sheet.K2 .kpi{display:flex;flex-wrap:wrap;justify-content:space-between;border:0;border-top:1px solid #000;border-bottom:1px solid #000;padding:.8mm 0;margin-top:1.6mm}
+.sheet.K2 .kpi div{display:flex;align-items:baseline;gap:2mm;border:0;padding:.4mm 1.6mm}
+.sheet.K2 .kpi small{display:inline;font-size:.85em}
+.sheet.K2 .kpi big{font-size:1.45em}
+.sheet.K2 .kpi div+div{border-left:1px solid #000}
+.sheet.K2.L1 .side .kpi div,.sheet.K2.L4 .top .kpi div{border-left:0}
+.sheet.K3 .kpi{border:0;gap:2.4mm;margin-top:2.4mm}
+.sheet.K3 .kpi div{border:1.4px solid #000;display:flex;flex-direction:column-reverse;padding:2.2mm 2mm 1.6mm}
+.sheet.K3 .kpi div:last-child{border-right:1.4px solid #000}
+.sheet.K3 .kpi big{font-size:2.25em}
+.sheet.K3 .kpi small{border-top:1px solid #000;margin-top:1mm;padding-top:.6mm}
+.sheet.K3.L4 .top .kpi{margin-left:2.4mm}
+.sheet.T1 dl{border:1px solid #000;border-bottom:0}
+.sheet.T1 dt,.sheet.T1 dd{border-bottom:1px solid #000;padding:.8mm 1.6mm}
+.sheet.T1 dt{border-right:1px solid #000}
+.sheet.T1 h2{border-bottom:0;text-align:center;letter-spacing:.3em;margin-bottom:1mm}
+.sheet.T2 dl{display:block}
+.sheet.T2 dt{border-bottom:0;padding:.9mm 0 0;font-size:.78em;letter-spacing:.08em}
+.sheet.T2 dd{padding:0 0 .9mm;border-bottom:1px dotted #000}
+.sheet.T2 h2{border-bottom:1px solid #000;border-top:1px solid #000;padding:.6mm 0}
+.sheet.T3 dt{text-align:right;padding-right:2.6mm;border-right:1.4px solid #000;border-bottom:0}
+.sheet.T3 dd{padding-left:2.6mm;border-bottom:0}
+.sheet.T3 dt,.sheet.T3 dd{padding-top:.8mm;padding-bottom:.8mm}
+.sheet.T3 h2{border-bottom:0;border-top:3px solid #000;padding-top:.8mm}
+.sheet.C1 .appeal,.sheet.C1 .card{border:0;border-top:2.4px solid #000;padding-left:0;padding-right:0}
+.sheet.C1 .appeal .cap,.sheet.C1 .card h3{border-bottom:0}
+.sheet.C2 .appeal,.sheet.C2 .card{border:0;border-left:4px solid #000;padding:.6mm 0 .6mm 3.2mm}
+.sheet.C2 .appeal .cap,.sheet.C2 .card h3{border-bottom:0;text-decoration:underline;text-underline-offset:.25em}
+.sheet.C3 .appeal,.sheet.C3 .card{border:3.4px double #000}
+.sheet.C3 .appeal .cap,.sheet.C3 .card h3{border-bottom:.8px dashed #000;text-align:center}
+.sheet.F1 .hero .co,.sheet.F1 .hero .catch,.sheet.F1 h2,.sheet.F1 h3,.sheet.F1 h4,.sheet.F1 .cap,.sheet.F1 .kpi big,.sheet.F1 .para b.qt{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho",serif;font-weight:700}
+/* 横に並べた列の下に余白を出さない：カードを列の高さまで伸ばす */
+.sheet.L1 .side,.sheet.L5 .side,.sheet.L6 .side{display:flex;flex-direction:column}
+.sheet.L1 .side .cards,.sheet.L5 .side .cards,.sheet.L6 .side .cards{flex:1;grid-auto-rows:1fr}
