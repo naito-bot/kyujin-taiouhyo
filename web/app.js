@@ -296,46 +296,140 @@
     return box;
   }
 
-  // ---------- 左の欄 ----------
-  var openSec = 'head';
+  // ---------- 左の欄（ステップ表示：5つの手順に分ける） ----------
+  var STEPS = [
+    { title: '基本情報', sub: '送付日・企業名・担当者', secs: ['head'] },
+    { title: '求人と試験', sub: '採用実績・募集・採用試験・面接', secs: ['lastYear', 'jobs', 'exam', 'points'] },
+    { title: '会社と働き方', sub: '会社・勤務地・休日・給与・勤務時間', secs: ['company', 'place', 'holiday', 'salary', 'work', 'env', 'career'] },
+    { title: 'アピール', sub: '当社の魅力・載せるカード', secs: ['appeal', 'cards'] },
+    { title: '仕上げ', sub: '確認・保存・PDF', secs: ['finish'] }
+  ];
+  var step = 0;
+  // まだ入っていない必須の項目（ステップごと）
+  function missing() {
+    var s = state, m = [[], [], [], [], []];
+    if (!s.sendDate) m[0].push(['head', '送付日']); if (!s.company) m[0].push(['head', '企業名']); if (!s.contact) m[0].push(['head', '企業の担当者']);
+    if (s.lastYear.hired === '') m[1].push(['lastYear', '昨年度の採用人数']);
+    s.jobs.forEach(function (j, i) { if (!j.title) m[1].push(['jobs', (i + 1) + '. 職種']); if (!j.count) m[1].push(['jobs', '募集人数']); });
+    if (!s.exam.changed) m[1].push(['exam', '試験の変更']);
+    if (!s.points) m[1].push(['points', '面接のポイント']); if (!s.ideal) m[1].push(['points', '求める人材']);
+    if (!s.overview) m[2].push(['company', '会社概要']); if (!s.business) m[2].push(['company', '事業内容']);
+    if (!s.location) m[2].push(['place', '勤務地']); if (!s.transfer.has) m[2].push(['place', '転勤']);
+    if (!s.holiday.days) m[2].push(['holiday', '年間休日']); if (!s.salary.base) m[2].push(['salary', '基本給']);
+    if (!s.work.shift) m[2].push(['work', '交替勤務']); if (s.work.otMonth === '') m[2].push(['work', '残業']);
+    if (!s.aircon) m[2].push(['env', '冷暖房']); if (!s.foreign) m[2].push(['env', '外国籍の方の応募']); if (!s.dorm.has) m[2].push(['env', '寮・社宅']);
+    if (!s.career) m[2].push(['career', 'キャリア形成']);
+    return m;
+  }
+  function stepOf(sec) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].secs.indexOf(sec) >= 0) return i; return sec.slice(0, 2) === 'x_' ? 3 : 0; }
+  function goStep(i, focusSec) {
+    step = Math.max(0, Math.min(STEPS.length - 1, i)); renderEditor(); $('editor').scrollTop = 0;
+    if (focusSec) { var t = $('editor').querySelector('[data-sec="' + focusSec + '"]'); if (t) { t.scrollIntoView({ block: 'start' }); t.classList.add('flash'); var f = t.querySelector('input,textarea,button'); if (f) f.focus({ preventScroll: true }); } }
+  }
+
+  function cardsCtl() {
+    var box = h('div', { cls: 'cardlist' });
+    var onList = cardOrder().filter(function (k) { var d = state.extras[k]; return d && d.on; });
+    box.appendChild(h('p', { cls: 'muted small', text: '載せるカードを選んでください。選んだ順に、シートの「当社の魅力」の下に並びます（3つまでが読みやすい目安です）。' }));
+    var groups = [['company', '会社が伝えたいこと'], ['teacher', '先生が知りたいこと']];
+    groups.forEach(function (g) {
+      box.appendChild(h('div', { cls: 'sub-title', text: g[1] }));
+      var grid = h('div', { cls: 'pick' });
+      EXTRAS.filter(function (x) { return x.group === g[0]; }).forEach(function (x) {
+        var d = state.extras[x.key] || { on: false, items: [] }; state.extras[x.key] = d;
+        var n = onList.indexOf(x.key);
+        grid.appendChild(h('button', { type: 'button', cls: 'pickb' + (d.on ? ' on' : ''), 'aria-pressed': d.on ? 'true' : 'false', onclick: function () {
+          d.on = !d.on; if (d.on) { var o = cardOrder().filter(function (k) { return k !== x.key && state.extras[k] && state.extras[k].on; }); o.push(x.key); state.order = o.concat(cardOrder().filter(function (k) { return o.indexOf(k) < 0; })); }
+          changed(); refreshEditors();
+        } }, h('span', { cls: 'pk', text: d.on ? '✓' : '＋' }), x.title));
+      });
+      box.appendChild(grid);
+    });
+    if (onList.length) {
+      box.appendChild(h('div', { cls: 'sub-title', text: '選んだカードの中身（↑↓で並べ替え）' }));
+      onList.forEach(function (k, i) {
+        var x = EX[k];
+        box.appendChild(h('div', { cls: 'cardedit', 'data-sec': 'x_' + k },
+          h('div', { cls: 'ce-head' }, h('b', { text: x.title }), h('span', { cls: 'flex1' }),
+            h('button', { type: 'button', cls: 'icon', text: '↑', 'aria-label': x.title + 'を前へ', disabled: i === 0, onclick: function () { moveCard(k, -1); } }),
+            h('button', { type: 'button', cls: 'icon', text: '↓', 'aria-label': x.title + 'を後ろへ', disabled: i === onList.length - 1, onclick: function () { moveCard(k, 1); } }),
+            h('button', { type: 'button', cls: 'icon', text: '×', 'aria-label': x.title + 'を外す', onclick: function () { state.extras[k].on = false; changed(); refreshEditors(); toast(x.title + 'を外しました', function () { state.extras[k].on = true; changed(); refreshEditors(); }); } })),
+          extraCtl(k)));
+      });
+    }
+    return box;
+  }
+
+  function finishCtl() {
+    var m = missing(), total = m.reduce(function (a, b) { return a + b.length; }, 0);
+    var box = h('div', { cls: 'finish' });
+    if (total) {
+      box.appendChild(h('div', { cls: 'warnbox' }, h('b', { text: 'まだ入っていない項目が' + total + '件あります' }),
+        h('ul', {}, m.map(function (list, si) { return list.map(function (it) { return h('li', {}, h('button', { type: 'button', cls: 'link', text: STEPS[si].title + '：' + it[1], onclick: function () { goStep(si, it[0]); } })); }); }))));
+    } else box.appendChild(h('div', { cls: 'okbox', text: '必須の項目はすべて入っています。' }));
+    box.appendChild(h('div', { cls: 'sub-title', text: 'オンラインに保存（共有URLを発行）' }));
+    box.appendChild(h('p', { cls: 'muted small', text: '「オンラインに保存」を押すと、入力した内容（企業名・担当者名・電話番号を含みます）を、共有URLの発行と保存のために株式会社高卒採用バンクが預かります。同社の担当者が内容を確認することがあります。削除をご希望のときは、同社へご連絡ください。発行されるURLを知っている人は内容を見られるため、社外の第三者には渡さないでください。' }));
+    var cc = h('input', { type: 'checkbox', id: 'consent' }); cc.checked = !!(remote) || consent;
+    cc.addEventListener('change', function () { consent = cc.checked; renderEditor(); });
+    box.appendChild(h('label', { cls: 'ck big' }, cc, '上記に同意する'));
+    box.appendChild(h('div', { cls: 'bigbtns' },
+      h('button', { type: 'button', cls: 'btn primary lg', disabled: !(consent || remote), onclick: function (e) { busy(e.currentTarget, save()); } }, remote ? '変更をオンラインに保存' : 'オンラインに保存する'),
+      h('button', { type: 'button', cls: 'btn lg', onclick: share }, '共有URLを見る'),
+      h('button', { type: 'button', cls: 'btn lg', onclick: pdf }, 'PDFにする（印刷）')));
+    box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。' }));
+    var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
+      remote && remote.canEdit ? h('button', { type: 'button', cls: 'btn sm', text: 'URLを作り直す（古いURLを無効にする）', onclick: rotate }) : null,
+      h('button', { type: 'button', cls: 'btn sm danger', text: '最初からやり直す（この画面の入力を消す）', onclick: function () {
+        if (!confirm('この画面の入力内容を消して、新しいシートを始めます。オンラインに保存済みの内容は消えません。よろしいですか。')) return;
+        state = blank(); markBase(); remote = null; step = 0; history.replaceState(null, '', location.pathname); saveDraft(); renderAll();
+      } })));
+    box.appendChild(more);
+    return box;
+  }
+
   function renderEditor() {
     var ed = $('editor'); ed.textContent = '';
     if (remote && !remote.canEdit) {
-      ed.appendChild(h('div', { cls: 'note' }, '閲覧用のURLで開いています。内容の変更はできません。'));
+      ed.appendChild(h('div', { cls: 'note' }, '閲覧用のURLで開いています。内容の変更はできません。右上の「PDFにする（印刷）」で印刷できます。'));
       return;
     }
-    ed.appendChild(h('div', { cls: 'sec-title', text: '必須の項目（学校の対応表と同じ項目）' }));
-    ORDER.forEach(function (k) {
+    var m = missing();
+    // ステップ表示
+    var nav = h('ol', { cls: 'steps', 'aria-label': '入力の手順' });
+    STEPS.forEach(function (st, i) {
+      var left = i < 4 ? m[i].length : 0;
+      nav.appendChild(h('li', {}, h('button', { type: 'button', cls: 'stepb' + (i === step ? ' cur' : '') + (i < 4 && !left ? ' done' : ''), 'aria-current': i === step ? 'step' : null, onclick: function () { goStep(i); } },
+        h('span', { cls: 'dot', text: i < 4 && !left ? '✓' : String(i + 1) }), h('span', { cls: 'st' }, st.title), left ? h('span', { cls: 'left', text: 'あと' + left + '件' }) : null)));
+    });
+    ed.appendChild(nav);
+    var st = STEPS[step];
+    var body = h('div', { cls: 'stepbody' }, h('h2', { cls: 'sh' }, st.title), h('p', { cls: 'muted small sh-sub', text: st.sub }));
+    st.secs.forEach(function (k) {
+      if (k === 'cards') { body.appendChild(h('section', { cls: 'blk', 'data-sec': 'cards' }, h('h3', { text: '載せるカード' }), cardsCtl())); return; }
+      if (k === 'finish') { body.appendChild(finishCtl()); return; }
       var f = FIELDS[k];
-      var d = h('details', { cls: 'acc', open: openSec === k, 'data-sec': k }, h('summary', { text: f.title }), h('div', { cls: 'acc-body' }, f.ctl()));
-      d.addEventListener('toggle', function () { if (d.open) openSec = k; });
-      ed.appendChild(d);
+      body.appendChild(h('section', { cls: 'blk', 'data-sec': k }, h('h3', { text: f.title }), h('div', { cls: 'blk-body' }, f.ctl())));
     });
-    ed.appendChild(h('div', { cls: 'sec-title', text: 'カード（チェックで載せる・↑↓で並べ替え）' }));
-    [['teacher', '先生が知りたいこと'], ['company', '会社が伝えたいこと']].forEach(function (g) {
-      ed.appendChild(h('div', { cls: 'sub-title', text: g[1] }));
-      EXTRAS.filter(function (x) { return x.group === g[0]; }).forEach(function (x) {
-        var d = state.extras[x.key] || { on: false, items: [] }; state.extras[x.key] = d;
-        var c = h('input', { type: 'checkbox' }); c.checked = !!d.on;
-        c.addEventListener('change', function () { d.on = c.checked; if (d.on) openSec = 'x_' + x.key; changed(); refreshEditors(); });
-        var det = h('details', { cls: 'acc ex-acc', open: d.on && openSec === 'x_' + x.key, 'data-sec': 'x_' + x.key },
-          h('summary', {}, h('label', { cls: 'ck', onclick: function (e) { e.stopPropagation(); } }, c, x.title),
-            d.on ? h('span', { cls: 'mv' }, h('button', { type: 'button', cls: 'btn sm ghost', text: '↑', title: '前へ', onclick: function (e) { e.preventDefault(); moveCard(x.key, -1); } }), h('button', { type: 'button', cls: 'btn sm ghost', text: '↓', title: '後ろへ', onclick: function (e) { e.preventDefault(); moveCard(x.key, 1); } })) : null),
-          d.on ? h('div', { cls: 'acc-body' }, extraCtl(x.key)) : h('div', { cls: 'acc-body muted', text: 'チェックを入れるとシートに追加されます。' }));
-        det.addEventListener('toggle', function () { if (det.open) openSec = 'x_' + x.key; });
-        ed.appendChild(det);
-      });
-    });
-    ed.appendChild(h('div', { cls: 'sec-title', text: '保存とURL' }));
-    ed.appendChild(h('p', { cls: 'muted small', text: '「オンラインに保存」を押すと、入力した内容（企業名・担当者名・電話番号を含みます）を、共有URLの発行と保存のために株式会社高卒採用バンクが預かります。同社の担当者が内容を確認することがあります。削除をご希望のときは、同社へご連絡ください。発行されるURLを知っている人は内容を見られるため、社外の第三者には渡さないでください。' }));
-    var cc = h('input', { type: 'checkbox', id: 'consent' }); cc.checked = !!(remote) || consent;
-    cc.addEventListener('change', function () { consent = cc.checked; });
-    ed.appendChild(h('label', { cls: 'ck' }, cc, '上記に同意して保存する'));
-    if (remote && remote.canEdit) ed.appendChild(h('button', { type: 'button', cls: 'btn sm ghost', text: 'URLを作り直す（古いURLを無効にする）', onclick: rotate }));
-    ed.appendChild(h('button', { type: 'button', cls: 'btn sm ghost', text: '最初からやり直す（この画面の入力を消す）', onclick: function () {
-      if (!confirm('この画面の入力内容を消して、新しいシートを始めます。オンラインに保存済みの内容は消えません。よろしいですか。')) return;
-      state = blank(); markBase(); remote = null; history.replaceState(null, '', location.pathname); saveDraft(); renderAll();
-    } }));
+    ed.appendChild(body);
+    // 下の固定ボタン（戻る・次へ）
+    ed.appendChild(h('div', { cls: 'stepnav' },
+      step > 0 ? h('button', { type: 'button', cls: 'btn', onclick: function () { goStep(step - 1); } }, '← 戻る') : h('span'),
+      step < STEPS.length - 1 ? h('button', { type: 'button', cls: 'btn primary', onclick: function () { goStep(step + 1); } }, '次へ：' + STEPS[step + 1].title + ' →') : null));
+  }
+
+  // ---------- トースト通知・送信中ボタン ----------
+  var toastTimer;
+  function toast(msg, undo, isErr) {
+    var t = $('toast'); t.textContent = ''; t.className = 'toast show' + (isErr ? ' err' : '');
+    t.appendChild(h('span', { text: msg }));
+    if (undo) t.appendChild(h('button', { type: 'button', cls: 'link', text: '元に戻す', onclick: function () { undo(); t.className = 'toast'; } }));
+    clearTimeout(toastTimer); if (!isErr) toastTimer = setTimeout(function () { t.className = 'toast'; }, undo ? 6000 : 3000);
+    if (isErr) t.appendChild(h('button', { type: 'button', cls: 'link', text: '閉じる', onclick: function () { t.className = 'toast'; } }));
+  }
+  function busy(btn, p) {
+    if (!btn || !p || !p.then) return;
+    var label = btn.textContent; btn.disabled = true; btn.classList.add('is-busy'); btn.textContent = '保存しています…';
+    p.then(function () {}, function () {}).then(function () { btn.disabled = false; btn.classList.remove('is-busy'); btn.textContent = label; });
   }
   var consent = false;
   function renderEditorValuesOnly() {}
@@ -413,14 +507,24 @@
     ]));
     c.appendChild(h('div', { cls: 'two' }, left, right));
     el.appendChild(h('div', { cls: 'ft' }, h('span', { text: 'この表は、学校訪問の代わりにお送りしています。' }), h('span', { text: s.company || '' })));
-    fit();
+    fit(); scalePaper();
   }
 
+  // 右のプレビューを、枠の幅に合わせて縮めて全体を見せる
+  var zoomFit = true;
+  function scalePaper() {
+    var el = $('sheet'), wrap = el.parentNode, stage = wrap.parentNode;
+    var bar = stage.querySelector('.stagebar'), availW = stage.clientWidth - 32, availH = stage.clientHeight - (bar ? bar.offsetHeight : 0) - 40;
+    var sc = zoomFit ? Math.min(1, availW / el.offsetWidth, Math.max(0.45, availH / el.offsetHeight)) : 1;
+    el.style.transform = 'scale(' + sc + ')'; el.style.transformOrigin = 'top left';
+    wrap.style.width = (el.offsetWidth * sc) + 'px'; wrap.style.height = (el.offsetHeight * sc) + 'px';
+    var z = $('zoomBtn'); if (z) z.textContent = zoomFit ? '実際の大きさで見る' : '全体を見る';
+  }
   // 文字の大きさを自動で決めて、A4をちょうど埋める（下限を下回るときは削る候補を出す）
   var MIN_PT = 7.6, MAX_PT = 12;
   function fit() {
     var el = $('sheet'), c = el.querySelector('.content'), f = el.querySelector('.ft'), o = $('overflow');
-    var cs = getComputedStyle(el), mm = el.getBoundingClientRect().width / 210;
+    var cs = getComputedStyle(el), mm = el.offsetWidth / 210;
     var avail = 297 * mm - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - f.offsetHeight - 2 * mm;
     var lo = MIN_PT, hi = MAX_PT;
     el.style.fontSize = lo + 'pt';
@@ -458,6 +562,7 @@
 
   // ---------- 保存・共有（Apps Script） ----------
   function status(t) { $('status').textContent = t || ''; }
+  function savedAt() { var d = new Date(); return '保存済み ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function api(body) {
     if (!window.KT_API) return Promise.reject(new Error('no_api'));
     return fetch(window.KT_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'follow' })
@@ -470,11 +575,11 @@
 
   function save() {
     if (remote && !remote.canEdit) return Promise.resolve();
-    if (!remote && !consent) { status('同意のチェックを入れてから保存してください'); openSec = 'save'; var c = $('consent'); if (c) c.scrollIntoView({ block: 'center' }); return Promise.reject(new Error('consent_required')); }
+    if (!remote && !consent) { goStep(4, null); toast('保存の前に、同意のチェックを入れてください', null, true); return Promise.reject(new Error('consent_required')); }
     status('保存しています…');
     var p = remote ? api({ action: 'update', id: remote.id, key: remote.key, data: state }) :
       api({ action: 'create', consent: true, data: state }).then(function (j) { remote = { id: j.id, key: j.editKey, viewKey: j.viewKey, canEdit: true }; setHash(j.id, j.editKey); try { sessionStorage.setItem('kt_view_' + j.id, j.viewKey); } catch (_) {} renderEditor(); });
-    return p.then(function () { dirty = false; status('保存しました'); }, function (e) { status(errMsg(e)); throw e; });
+    return p.then(function () { dirty = false; status(savedAt()); toast('オンラインに保存しました'); }, function (e) { status(''); toast(errMsg(e), null, true); throw e; });
   }
   function rotate() {
     if (!confirm('今までのURL（編集用・閲覧用とも）が使えなくなります。よろしいですか。')) return;
@@ -493,7 +598,7 @@
       b.appendChild(h('h3', { text: '共有用のURL' }));
       function line(label, url, note) {
         var i = h('input', { cls: 'in', readonly: true }); i.value = url;
-        return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { navigator.clipboard.writeText(url).then(function () { status('コピーしました'); }); } })), h('p', { cls: 'muted small', text: note }));
+        return h('div', { cls: 'share' }, h('b', { text: label }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }); } })), h('p', { cls: 'muted small', text: note }));
       }
       b.appendChild(line('編集用（社内の担当者だけ）', base + '#e=' + remote.id + '.' + remote.key, 'このURLを開くと内容を直せます。社外には渡さないでください。'));
       if (vk) b.appendChild(line('閲覧用（社内の確認・回覧用）', base + '#v=' + remote.id + '.' + vk, '見るだけのURLです。内容は変えられません。'));
@@ -505,11 +610,12 @@
     var go = Promise.resolve();
     go.catch(function () {}).then(function () { document.title = '求人対応表_' + (state.company || '') + '_' + (state.sendDate || ''); var hs = location.hash; history.replaceState(null, '', location.pathname); window.print(); if (hs) history.replaceState(null, '', location.pathname + hs); document.title = '求人対応表メーカー'; });
   }
-  $('btnSave').addEventListener('click', function () { save().catch(function () {}); });
+  $('btnSave').addEventListener('click', function (e) { var p = save(); busy(e.currentTarget, p); p.catch(function () {}); });
   $('btnShare').addEventListener('click', share);
   $('btnPdf').addEventListener('click', pdf);
   window.addEventListener('beforeunload', function (e) { if (dirty && remote && remote.canEdit) { e.preventDefault(); e.returnValue = ''; } });
-  window.addEventListener('resize', fit);
+  window.addEventListener('resize', scalePaper);
+  $('zoomBtn').addEventListener('click', function () { zoomFit = !zoomFit; scalePaper(); });
 
   function renderAll() { renderEditor(); renderSheet(); }
 
