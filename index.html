@@ -7,25 +7,28 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex,nofollow">
 <title>求人対応表メーカー</title>
-<link rel="stylesheet" href="style.css?v=202612101600">
+<link rel="stylesheet" href="style.css?v=202612121200">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">求人対応表メーカー<span>学校へ郵送する A4片面シート</span></div>
+  <div class="brand">求人対応表メーカー<span>企業紹介シートと送付状（A4片面・3枚）</span></div>
   <div class="actions">
     <span id="status" class="status" aria-live="polite"></span>
     <button id="btnSave" class="btn">今すぐ保存</button>
     <button id="btnShare" class="btn">URLを見る</button>
-    <button id="btnPdf" class="btn primary">PDFにする（印刷）</button>
+    <button id="btnPdf" class="btn">表示中の1枚をPDF</button>
+    <button id="btnPdfAll" class="btn primary">3枚まとめてPDF</button>
   </div>
 </header>
 <div id="urlbar" class="urlbar" hidden></div>
 <main class="layout">
   <aside id="editor" class="editor"></aside>
-  <section class="stage">
-    <div class="stagebar"><span class="muted small">シートの項目を押すと、その場で直せます</span><button id="zoomBtn" type="button" class="btn sm">実際の大きさで見る</button></div>
+  <section class="stage" id="stage">
+    <div class="stagebar"><div id="doctabs" class="seg doctabs" role="group" aria-label="書類の切り替え"></div><span class="muted small">書類の項目を押すと、その場で直せます</span><button id="zoomBtn" type="button" class="btn sm">実際の大きさで見る</button></div>
     <div id="overflow" class="overflow" role="alert" hidden></div>
-    <div class="paper-wrap"><article id="sheet" class="sheet"></article></div>
+    <div class="paper-wrap act" data-doc="sheet"><article id="sheet" class="sheet"></article></div>
+    <div class="paper-wrap" data-doc="first"><article id="letterFirst" class="sheet letter"></article></div>
+    <div class="paper-wrap" data-doc="known"><article id="letterKnown" class="sheet letter"></article></div>
     
   </section>
 </main>
@@ -33,7 +36,7 @@
 <dialog id="pop"><form method="dialog" class="pop"><div id="popBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
 <dialog id="shareDlg"><form method="dialog" class="pop"><div id="shareBody"></div><div class="pop-foot"><button class="btn primary" value="ok">閉じる</button></div></form></dialog>
 <dialog id="startDlg" aria-label="ログイン"><div class="pop start" id="startBody"></div></dialog>
-<script src="config.js?v=202612101600"></script>
-<script src="app.js?v=202612101600"></script>
+<script src="config.js?v=202612121200"></script>
+<script src="app.js?v=202612121200"></script>
 </body>
 </html>

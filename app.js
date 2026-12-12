@@ -91,7 +91,8 @@
       work: { shift: '', shiftNote: '', on: '', off: '', otMonth: '', otDay: '' },
       aircon: '', foreign: '', dorm: { has: '', rent: '' },
       career: '', others: '',
-      catchcopy: '', appeal: [], order: [],
+      catchcopy: '', student: '', appeal: [], order: [],
+      letter: { school: '', zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', edit: { first: null, known: null } },
       extras: {}
     };
   }
@@ -196,6 +197,23 @@
       row('企業の担当者', txt('contact', '人事部 山田 太郎（TEL 000-0000-0000）', { max: 100 })),
       row('ひとことキャッチ（任意・40字まで）', txt('catchcopy', '（例：未経験からでも、3年で一通りの工程を任される職場です）', { max: 40 }))
     ]; } },
+    student: { title: '向いている生徒像（必須）', ctl: function () { return [
+      row('こんな生徒さんに向いています', txt('student', '（例：人と話すのが好きで、コツコツ続けられる人。先輩に素直に質問できる人）', { area: 1, max: 200 })),
+      h('p', { cls: 'muted small', text: '企業紹介シートに必ず載る欄です。先生が生徒に勧めるときの手がかりになります。' })
+    ]; } },
+    lt_info: { title: '送付状の差出人・宛先', ctl: function () { return [
+      row('郵便番号', txt('letter.zip', '000-0000', { max: 10 })),
+      row('住所', txt('letter.addr', '〇〇県〇〇市〇〇1-2-3', { max: 100 })),
+      row('担当者の氏名（部署も）', txt('letter.person', '人事部 山田 太郎', { max: 60 })),
+      row('TEL', txt('letter.tel', '000-000-0000', { max: 30 })),
+      row('Mail', txt('letter.mail', 'saiyo@example.co.jp', { max: 80 })),
+      row('宛先の高校名（空欄なら、印刷して手書きできる空欄になります）', txt('letter.school', '（例：〇〇高等学校）', { max: 40 })),
+      row('高卒で入社した社員が複数名在籍している', radio('letter.hs', ['はい', 'いいえ'])),
+      row('会社見学を受け入れている', radio('letter.tour', ['はい', 'いいえ'])),
+      h('p', { cls: 'muted small', text: 'この2つの答えで、文面の書き方が変わります。事実と違うことが載らないように、必ず選んでください。' })
+    ]; } },
+    lt_first: { title: '送付状（初めての高校向け）の文章', ctl: function () { return letterBodyCtl('first'); } },
+    lt_known: { title: '送付状（関係のある高校向け）の文章', ctl: function () { return letterBodyCtl('known'); } },
     appeal: { title: '当社の魅力（1〜3個）', ctl: function () {
       var list = state.appeal.map(function (a, i) {
         var t = h('textarea', { cls: 'in grow', rows: 1, maxlength: 30, placeholder: '見出し（例：3年で一人前になれる育て方）' }); t.value = a.title || '';
@@ -208,7 +226,7 @@
       });
       return [list, state.appeal.length < 3 ? h('button', { type: 'button', cls: 'btn sm', text: '＋ 魅力を追加', onclick: function () { state.appeal.push({ title: '', text: '' }); changed(); refreshEditors(); } }) : null];
     } },
-    lastYear: { title: '昨年度の採用状況', ctl: function () { return [
+    lastYear: { title: '昨年度の高校新卒の採用状況', ctl: function () { return [
       inline(small('採用', txt('lastYear.hired', '', { num: 1 })), '名', small('男子', txt('lastYear.male', '', { num: 1 })), '名', small('女子', txt('lastYear.female', '', { num: 1 })), '名'),
       inline(small('応募者', txt('lastYear.applicants', '', { num: 1 })), '名')
     ]; } },
@@ -317,7 +335,8 @@
     { title: '基本情報', sub: '送付日・企業名・担当者', secs: ['head'] },
     { title: '求人と試験', sub: '採用実績・募集・採用試験・面接', secs: ['lastYear', 'jobs', 'exam', 'points'] },
     { title: '会社と働き方', sub: '会社・勤務地・休日・給与・勤務時間', secs: ['company', 'place', 'holiday', 'salary', 'work', 'env', 'career'] },
-    { title: 'アピール', sub: '当社の魅力・載せるカード', secs: ['appeal', 'cards'] },
+    { title: 'アピール', sub: '向いている生徒像・当社の魅力・載せるカード', secs: ['student', 'appeal', 'cards'] },
+    { title: '送付状', sub: '差出人・宛先・文章（2種類）', secs: ['lt_info', 'lt_first', 'lt_known'] },
     { title: '仕上げ', sub: '確認・保存・PDF', secs: ['finish'] }
   ];
   var step = 0;
@@ -335,11 +354,18 @@
     if (!s.work.shift) m[2].push(['work', '交替勤務']); if (s.work.otMonth === '') m[2].push(['work', '残業']);
     if (!s.aircon) m[2].push(['env', '冷暖房']); if (!s.foreign) m[2].push(['env', '外国籍の方の応募']); if (!s.dorm.has) m[2].push(['env', '寮・社宅']);
     if (!s.career) m[2].push(['career', 'キャリア形成']);
+    if (!String(s.student || '').trim()) m[3].push(['student', '向いている生徒像']);
+    var L = s.letter;
+    if (!L.zip || !L.addr) m[4].push(['lt_info', '郵便番号・住所']);
+    if (!L.person) m[4].push(['lt_info', '担当者の氏名']);
+    if (!L.tel) m[4].push(['lt_info', 'TEL']); if (!L.mail) m[4].push(['lt_info', 'Mail']);
+    if (!L.hs) m[4].push(['lt_info', '高卒入社の社員がいるか']); if (!letterTour()) m[4].push(['lt_info', '会社見学の受け入れ']);
     return m;
   }
   function stepOf(sec) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].secs.indexOf(sec) >= 0) return i; return sec.slice(0, 2) === 'x_' ? 3 : 0; }
   function goStep(i, focusSec) {
     step = Math.max(0, Math.min(STEPS.length - 1, i)); renderEditor(); $('editor').scrollTop = 0;
+    if (step === 4 && curDoc === 'sheet') setDoc('first'); else if (step < 4 && curDoc !== 'sheet') setDoc('sheet');
     if (focusSec) { var t = $('editor').querySelector('[data-sec="' + focusSec + '"]'); if (t) { t.scrollIntoView({ block: 'start' }); t.classList.add('flash'); var f = t.querySelector('input,textarea,button'); if (f) f.focus({ preventScroll: true }); } }
   }
 
@@ -384,12 +410,13 @@
         h('ul', {}, m.map(function (list, si) { return list.map(function (it) { return h('li', {}, h('button', { type: 'button', cls: 'link', text: STEPS[si].title + '：' + it[1], onclick: function () { goStep(si, it[0]); } })); }); }))));
     } else box.appendChild(h('div', { cls: 'okbox', text: '必須の項目はすべて入っています。' }));
     box.appendChild(h('div', { cls: 'sub-title', text: '保存とURL' }));
-    box.appendChild(h('p', { cls: 'muted small', text: '入力した内容は、自動で保存されます。あとで直すときは、編集用URLを開いてください。' }));
+    box.appendChild(h('p', { cls: 'muted small', text: '入力した内容は、自動で保存されます。あとで直すときは、このページを開いてログインしてください。' }));
     box.appendChild(h('div', { cls: 'bigbtns' },
       h('button', { type: 'button', cls: 'btn primary lg', onclick: function (e) { busy(e.currentTarget, save()); } }, '今すぐ保存する'),
-      h('button', { type: 'button', cls: 'btn lg', onclick: share }, '編集用URL・閲覧用URLを見る'),
-      h('button', { type: 'button', cls: 'btn lg', onclick: pdf }, 'PDFにする（印刷）')));
-    box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。' }));
+      h('button', { type: 'button', cls: 'btn lg', onclick: function () { share(); } }, '閲覧用URLを見る'),
+      h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { pdf('all'); } }, '3枚まとめてPDFにする（印刷）'),
+      h('button', { type: 'button', cls: 'btn lg', onclick: function () { pdf('one'); } }, '右に出ている1枚だけPDFにする')));
+    box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。3枚の中身は、①企業紹介シート ②送付状（初めての高校向け） ③送付状（関係のある高校向け）の順です。' }));
     var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
       remote && remote.canEdit ? h('button', { type: 'button', cls: 'btn sm', text: '閲覧用URLを作り直す（今までの閲覧用URLは使えなくなります）', onclick: rotate }) : null,
       h('button', { type: 'button', cls: 'btn sm', text: 'ログアウト（共有のパソコンをお使いの場合は、使い終わったら押してください）', onclick: logout })));
@@ -407,14 +434,14 @@
     // ステップ表示
     var nav = h('ol', { cls: 'steps', 'aria-label': '入力の手順' });
     STEPS.forEach(function (st, i) {
-      var left = i < 4 ? m[i].length : 0;
-      nav.appendChild(h('li', {}, h('button', { type: 'button', cls: 'stepb' + (i === step ? ' cur' : '') + (i < 4 && !left ? ' done' : ''), 'aria-current': i === step ? 'step' : null, onclick: function () { goStep(i); } },
-        h('span', { cls: 'dot', text: i < 4 && !left ? '✓' : String(i + 1) }), h('span', { cls: 'st' }, st.title), left ? h('span', { cls: 'left', text: 'あと' + left + '件' }) : null)));
+      var left = i < m.length ? m[i].length : 0;
+      nav.appendChild(h('li', {}, h('button', { type: 'button', cls: 'stepb' + (i === step ? ' cur' : '') + (i < m.length && !left ? ' done' : ''), 'aria-current': i === step ? 'step' : null, onclick: function () { goStep(i); } },
+        h('span', { cls: 'dot', text: i < m.length && !left ? '✓' : String(i + 1) }), h('span', { cls: 'st' }, st.title), left ? h('span', { cls: 'left', text: 'あと' + left + '件' }) : null)));
     });
     ed.appendChild(nav);
     var st = STEPS[step];
     var body = h('div', { cls: 'stepbody' }, h('h2', { cls: 'sh' }, st.title), h('p', { cls: 'muted small sh-sub', text: st.sub }));
-    if (step < 4) body.appendChild(h('p', { cls: 'tip', text: '文章の欄では、Enterで改行できます。シートでも同じ位置で改行されます。' }));
+    if (step < STEPS.length - 1) body.appendChild(h('p', { cls: 'tip', text: '文章の欄では、Enterで改行できます。シートでも同じ位置で改行されます。' }));
     st.secs.forEach(function (k) {
       if (k === 'cards') { body.appendChild(h('section', { cls: 'blk', 'data-sec': 'cards' }, h('h3', { text: '載せるカード' }), cardsCtl())); return; }
       if (k === 'finish') { body.appendChild(finishCtl()); return; }
@@ -475,7 +502,7 @@
     if (L === 4) { c.appendChild(h('div', { cls: 'top' }, B.hero, B.kpi)); put(B.appeal); put(B.cards); put(B.two); return; }
     put(B.hero); put(B.kpi); put(B.appeal); put(B.cards); put(B.two);
   }
-  function renderSheet() {
+  function renderSheetDoc() {
     var s = state, el = $('sheet');
     var D = DESIGNS[designNo()], L = D[0];
     el.className = 'sheet L' + L + ' H' + D[1] + ' K' + D[2] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5];
@@ -485,7 +512,7 @@
     // 見出し
     var B = {};
     B.hero = (ed('head', h('div', { cls: 'hero' },
-      h('div', {}, h('div', { cls: 't', text: '企業求人 対応表' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
+      h('div', {}, h('div', { cls: 't', text: '企業紹介シート' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
       h('div', { cls: 'meta' }, h('span', { text: '送付日　' + (fmtDate(s.sendDate) || '—') }), h('span', { text: '企業の担当者　' + (s.contact || '—') })))));
     // 数字カード
     var total = s.jobs.reduce(function (a, j) { return a + (Number(j.count) || 0); }, 0);
@@ -494,12 +521,12 @@
     [['jobs', '募集人数', total ? { n: String(total), u: '名' } : null], ['salary', '基本給', b], ['holiday', '年間休日', s.holiday.days ? { n: num(s.holiday.days), u: '日' } : null], ['work', '残業（月）', s.work.otMonth !== '' ? { n: num(s.work.otMonth), u: '時間' } : null]]
       .forEach(function (x) { k.appendChild(ed(x[0], h('div', {}, h('small', { text: x[1] }), h('big', {}, x[2] ? x[2].n : '—', x[2] ? h('span', { text: x[2].u }) : null)))); });
     B.kpi = k;
-    // 当社の魅力
+    // 向いている生徒像（必ず載せる）＋当社の魅力
+    var stu = ed('student', h('div', { cls: 'appeal student' }, h('div', { cls: 'cap', text: '向いている生徒像' }), h('p', { text: String(s.student || '').trim() || '（未入力）' })));
     var ap = (s.appeal || []).filter(function (a) { return (a.title || '').trim() || (a.text || '').trim(); });
-    if (ap.length) {
-      B.appeal = (ed('appeal', h('div', { cls: 'appeal' }, h('div', { cls: 'cap', text: '当社の魅力' }),
-        h('div', { cls: 'cols n' + ap.length }, ap.map(function (a) { return h('div', {}, a.title ? h('h4', { text: a.title }) : null, a.text ? h('p', { text: a.text }) : null); })))));
-    }
+    var apEl = ap.length ? ed('appeal', h('div', { cls: 'appeal' }, h('div', { cls: 'cap', text: '当社の魅力' }),
+        h('div', { cls: 'cols n' + ap.length }, ap.map(function (a) { return h('div', {}, a.title ? h('h4', { text: a.title }) : null, a.text ? h('p', { text: a.text }) : null); })))) : null;
+    B.appeal = h('div', { cls: 'apw' }, stu, apEl);
     // 選んだカード（並び順どおり）
     var on = cardOrder().filter(function (key) { var d = s.extras[key]; return d && d.on && d.items.some(function (t) { return String(t).trim(); }); });
     if (on.length) {
@@ -542,35 +569,127 @@
     B.two = h('div', { cls: 'two' }, left, right);
     assemble(c, B, L);
     el.appendChild(h('div', { cls: 'ft' }, h('span', { text: 'この表は、学校訪問の代わりにお送りしています。' }), h('span', { text: s.company || '' })));
-    fit(); scalePaper();
+    fit(el, MIN_PT, MAX_PT, 'sheet');
+  }
+
+  // ---------- 3枚の書類（①企業紹介シート ②送付状（初めて） ③送付状（関係あり）） ----------
+  var DOCS = [
+    { key: 'sheet', id: 'sheet', label: '① 企業紹介シート', name: '企業紹介シート' },
+    { key: 'first', id: 'letterFirst', label: '② 送付状（初めての高校向け）', name: '送付状_初めての高校向け' },
+    { key: 'known', id: 'letterKnown', label: '③ 送付状（関係のある高校向け）', name: '送付状_関係のある高校向け' }
+  ];
+  var curDoc = 'sheet';
+  var overMsg = {};
+  function docWrap(key) { return document.querySelector('.paper-wrap[data-doc="' + key + '"]'); }
+  function setDoc(key) {
+    curDoc = key;
+    DOCS.forEach(function (d) { docWrap(d.key).classList.toggle('act', d.key === key); });
+    renderDocTabs(); updateOverflow(); scalePaper();
+  }
+  function renderDocTabs() {
+    var t = $('doctabs'); t.textContent = '';
+    DOCS.forEach(function (d) {
+      t.appendChild(h('button', { type: 'button', cls: 'segb' + (d.key === curDoc ? ' on' : ''), 'aria-pressed': d.key === curDoc ? 'true' : 'false', text: d.label, onclick: function () { setDoc(d.key); } }));
+    });
+  }
+  function updateOverflow() { var o = $('overflow'), m = overMsg[curDoc]; o.hidden = !m; o.textContent = m || ''; }
+  function renderSheet() {
+    renderSheetDoc(); renderLetter('first', $('letterFirst')); renderLetter('known', $('letterKnown'));
+    updateOverflow(); scalePaper();
+  }
+
+  // ---------- 送付状 ----------
+  function letterTour() { var t = state.letter.tour; if (t) return t; var d = state.extras.kengaku; return d && d.on && d.items.length ? 'はい' : ''; }
+  function reiwaDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return '令和　年　月　日';
+    var d = new Date(s + 'T00:00:00');
+    return '令和' + (d.getFullYear() - 2018) + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
+  }
+  // 入力から、送付状の文章を自動で作る（段落は空白の行で区切る）
+  function autoLetter(kind) {
+    var s = state, L = s.letter, co = s.company || '（企業名）', who = L.person ? '、' + L.person : '', biz = String(s.business || '').trim() || '（事業内容）';
+    var hired = Number(String(s.lastYear.hired || '').replace(/[,，]/g, '')) || 0;
+    var tour = letterTour() === 'はい';
+    var p = [];
+    if (kind === 'first') {
+      p.push('平素より大変お世話になっております。\n' + co + 'の' + (L.person || '（担当者名）') + 'でございます。');
+      p.push('この度、来年度の高校新卒採用を予定しており、貴校の生徒様にも弊社を知っていただければと思い、会社資料を送付させていただきました。');
+      p.push('弊社は' + biz + 'を行っている会社です。' + (L.hs === 'はい' ? '現在は高校卒業後に入社した社員も多く在籍しており、未経験からでも安心して働ける環境づくりや、先輩社員によるサポート体制の整備に力を入れております。' : '') + '同封の企業紹介シートには、仕事の内容や働き方に加えて、弊社に向いている生徒像もまとめております。');
+      if (tour) p.push('また、実際の仕事内容や職場の雰囲気を知っていただけるよう、会社見学も随時受け付けております。短時間の見学や日程調整にも柔軟に対応させていただきますので、ご興味を持っていただける生徒様がいらっしゃいましたら、お気軽にご相談いただけますと幸いです。');
+      p.push('微力ではございますが、貴校生徒様の進路選択の一助となれば幸いに存じます。\nお忙しいところ恐れ入りますが、何卒よろしくお願い申し上げます。');
+    } else {
+      p.push('平素より格別のご高配を賜り、厚く御礼申し上げます。\n' + co + 'の' + (L.person || '（担当者名）') + 'でございます。');
+      p.push('さて、弊社では来春の高校新卒採用を予定しております。求人の内容を企業紹介シートにまとめ、同封いたしました。ご高覧いただければ幸いです。');
+      p.push('弊社は' + biz + 'を行っている会社です。' + (hired ? '昨年度は、高校新卒の方を' + hired + '\u2060名採用いたしました。' : '') + 'シートには、弊社に向いている生徒像や、働き方の特長も記載しております。');
+      p.push(tour ? '会社見学につきましても、ご都合に合わせて調整いたしますので、お気軽にご連絡ください。' : 'ご不明な点がございましたら、お気軽にご連絡ください。');
+      p.push('今後とも変わらぬご指導を賜りますよう、何卒よろしくお願い申し上げます。');
+    }
+    return p.join('\n\n');
+  }
+  function letterText(kind) { var e = state.letter.edit[kind]; return typeof e === 'string' ? e : autoLetter(kind); }
+  function letterBodyCtl(kind) {
+    var edited = typeof state.letter.edit[kind] === 'string';
+    var t = h('textarea', { cls: 'in', rows: 14, maxlength: 1500 }); t.value = letterText(kind);
+    var note = h('p', { cls: 'muted small', text: edited ? '手直しした文章です。入力内容を変えても、この文章は自動では変わりません。' : '入力した内容から、自動で作った文章です。入力が済んでいれば、そのまま使えます。直したいところだけ、手直ししてください。' });
+    t.addEventListener('input', function () { state.letter.edit[kind] = t.value; note.textContent = '手直しした文章です。入力内容を変えても、この文章は自動では変わりません。'; changed(); });
+    return [
+      h('p', { cls: 'muted small', text: (kind === 'known' ? 'これまでに求人票を出した・採用実績のある高校など、関わりのある高校に送る文面です。' : '初めて求人を出す高校に送る文面です。') + '空白の行で、段落が分かれます。「拝啓」と「敬具」は自動で付きます。' }), t, note,
+      edited ? h('button', { type: 'button', cls: 'btn sm', text: '自動で作った文章に戻す', onclick: function () { state.letter.edit[kind] = null; changed(); refreshEditors(); toast('自動の文章に戻しました'); } }) : null
+    ];
+  }
+  function renderLetter(kind, el) {
+    var s = state, L = s.letter, D = DESIGNS[designNo()];
+    var LL = (D[0] + D[2]) % 4;
+    el.className = 'sheet letter LL' + LL + ' H' + D[1] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5]; 
+    el.textContent = '';
+    var c = h('div', { cls: 'content' }); el.appendChild(c);
+    var lines = [L.zip || L.addr ? '〒' + (L.zip || '') + (L.addr ? '　' + L.addr : '') : '', L.person, L.tel ? 'TEL：' + L.tel : '', L.mail ? 'Mail：' + L.mail : ''].filter(Boolean);
+    function from() { return lines.map(function (t) { return h('span', { text: t }); }); }
+    var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' })), h('div', { cls: 'meta' }, from())));
+    var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
+    var to = ed('lt_info', h('div', { cls: 'lt-to' }, h('div', {}, L.school ? L.school : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
+    var date = ed('head', h('div', { cls: 'lt-date', text: reiwaDate(s.sendDate) }));
+    var title = h('div', { cls: 'lt-title' }, h('span', { text: kind === 'first' ? '高校新卒採用に関する会社資料送付のご案内' : '高校新卒採用に関する企業紹介シート送付のご案内' }));
+    var paras = letterText(kind).split(/\n\s*\n/).map(function (t) { return t.replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
+    var body = ed('lt_' + kind, h('div', { cls: 'lt-body' }, paras.map(function (t, i) { return h('p', { text: (i === 0 ? '拝啓　' : '') + t }); })));
+    var end = h('div', { cls: 'lt-end', text: '敬具' });
+    if (LL === 0) { c.appendChild(hero); c.appendChild(h('div', { cls: 'lt-row' }, to, date)); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
+    else if (LL === 1) { c.appendChild(date); c.appendChild(to); c.appendChild(fromBox); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
+    else if (LL === 2) { c.appendChild(date); c.appendChild(to); c.appendChild(title); c.appendChild(body); c.appendChild(end); c.appendChild(hero); hero.classList.add('lt-foot'); }
+    else { c.appendChild(h('div', { cls: 'lt-split' }, h('div', { cls: 'lt-side' }, hero, date), h('div', { cls: 'lt-main' }, to, title, body, end))); }
+    fit(el, 9, 13.5, kind);
   }
 
   // 右のプレビューを、枠の幅に合わせて縮めて全体を見せる
   var zoomFit = true;
   function scalePaper() {
-    var el = $('sheet'), wrap = el.parentNode, stage = wrap.parentNode;
-    var bar = stage.querySelector('.stagebar'), availW = stage.clientWidth - 32, availH = stage.clientHeight - (bar ? bar.offsetHeight : 0) - 40;
-    var sc = zoomFit ? Math.min(1, availW / el.offsetWidth, Math.max(0.45, availH / el.offsetHeight)) : 1;
-    el.style.transform = 'scale(' + sc + ')'; el.style.transformOrigin = 'top left';
-    wrap.style.width = (el.offsetWidth * sc) + 'px'; wrap.style.height = (el.offsetHeight * sc) + 'px';
+    var stage = $('stage'), bar = stage.querySelector('.stagebar');
+    var availW = stage.clientWidth - 32, availH = stage.clientHeight - (bar ? bar.offsetHeight : 0) - 40;
+    DOCS.forEach(function (d) {
+      var el = $(d.id), wrap = el.parentNode;
+      var sc = zoomFit ? Math.min(1, availW / el.offsetWidth, Math.max(0.45, availH / el.offsetHeight)) : 1;
+      el.style.transform = 'scale(' + sc + ')'; el.style.transformOrigin = 'top left';
+      wrap.style.width = (el.offsetWidth * sc) + 'px'; wrap.style.height = (el.offsetHeight * sc) + 'px';
+    });
     var z = $('zoomBtn'); if (z) z.textContent = zoomFit ? '実際の大きさで見る' : '全体を見る';
   }
   // 文字の大きさを自動で決めて、A4をちょうど埋める（下限を下回るときは削る候補を出す）
   var MIN_PT = 7.6, MAX_PT = 12;
-  function fit() {
-    var el = $('sheet'), c = el.querySelector('.content'), f = el.querySelector('.ft'), o = $('overflow');
+  function fit(el, minPt, maxPt, key) {
+    var c = el.querySelector('.content'), f = el.querySelector('.ft');
     var cs = getComputedStyle(el), mm = el.offsetWidth / 210;
-    var avail = 297 * mm - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - f.offsetHeight - 2 * mm;
-    var lo = MIN_PT, hi = MAX_PT;
+    var avail = 297 * mm - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (f ? f.offsetHeight : 0) - 2 * mm;
+    var lo = minPt, hi = maxPt;
     el.style.fontSize = lo + 'pt';
     if (c.scrollHeight > avail) {
-      o.hidden = false; el.classList.add('is-over');
-      o.textContent = '文字を最小にしてもA4片面からはみ出しています。「当社の魅力」やカードの文章を短くするか、カードを減らしてください。';
+      el.classList.add('is-over');
+      overMsg[key] = key === 'sheet' ? '企業紹介シート：文字を最小にしてもA4片面からはみ出しています。「当社の魅力」やカードの文章を短くするか、カードを減らしてください。'
+        : (key === 'first' ? '送付状（初めての高校向け）' : '送付状（関係のある高校向け）') + '：文字を最小にしてもA4片面からはみ出しています。文章を短くしてください。';
       return;
     }
     for (var i = 0; i < 16; i++) { var m = (lo + hi) / 2; el.style.fontSize = m + 'pt'; if (c.scrollHeight <= avail) lo = m; else hi = m; }
     el.style.fontSize = lo + 'pt';
-    o.hidden = true; el.classList.remove('is-over');
+    overMsg[key] = ''; el.classList.remove('is-over');
   }
 
   // ---------- シートを押して、その場で直す ----------
@@ -592,8 +711,8 @@
     popKey = key; fillPop(key); $('pop').showModal();
   }
   $('pop').addEventListener('close', function () { popKey = null; refreshEditors(); });
-  $('sheet').addEventListener('click', function (e) { var t = e.target.closest('[data-edit]'); if (t) openPop(t.getAttribute('data-edit')); });
-  $('sheet').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var t = e.target.closest('[data-edit]'); if (t) { e.preventDefault(); openPop(t.getAttribute('data-edit')); } } });
+  $('stage').addEventListener('click', function (e) { var t = e.target.closest('.sheet [data-edit]'); if (t) openPop(t.getAttribute('data-edit')); });
+  $('stage').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.closest('.sheet')) { var t = e.target.closest('[data-edit]'); if (t) { e.preventDefault(); openPop(t.getAttribute('data-edit')); } } });
 
   // ---------- 保存・共有（Apps Script） ----------
   function status(t) { $('status').textContent = t || ''; }
@@ -723,18 +842,24 @@
     } else b.appendChild(h('p', { cls: 'muted small', text: '閲覧用URLは、「その他の操作」の「閲覧用URLを作り直す」を押すと出せます。' }));
     $('shareDlg').showModal();
   }
-  function pdf() {
-    var go = Promise.resolve();
-    go.catch(function () {}).then(function () { document.title = '求人対応表_' + (state.company || '') + '_' + (state.sendDate || ''); var hs = location.hash; history.replaceState(null, '', location.pathname); window.print(); if (hs) history.replaceState(null, '', location.pathname + hs); document.title = '求人対応表メーカー'; });
+  function pdf(mode) {
+    mode = mode === 'one' ? 'one' : 'all';
+    var d = DOCS.filter(function (x) { return x.key === curDoc; })[0];
+    var hs = location.hash, b = document.body;
+    document.title = (mode === 'all' ? '紹介シートと送付状' : d.name) + '_' + (state.company || '') + '_' + (state.sendDate || '');
+    b.classList.add('print-' + mode); history.replaceState(null, '', location.pathname);
+    window.print();
+    b.classList.remove('print-' + mode); if (hs) history.replaceState(null, '', location.pathname + hs); document.title = '求人対応表メーカー';
   }
   $('btnSave').addEventListener('click', function (e) { var p = save(); busy(e.currentTarget, p); p.catch(function () {}); });
   $('btnShare').addEventListener('click', function () { share(); });
-  $('btnPdf').addEventListener('click', pdf);
+  $('btnPdf').addEventListener('click', function () { pdf('one'); });
+  $('btnPdfAll').addEventListener('click', function () { pdf('all'); });
   window.addEventListener('beforeunload', function (e) { if (dirty && remote && remote.canEdit) { save(true); e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('resize', scalePaper);
   $('zoomBtn').addEventListener('click', function () { zoomFit = !zoomFit; scalePaper(); });
 
-  function renderAll() { renderEditor(); renderSheet(); }
+  function renderAll() { renderEditor(); renderSheet(); renderDocTabs(); }
 
   // ---------- 起動 ----------
   if (window.top !== window.self) { document.body.textContent = 'このページは単独で開いてください。'; return; }
