@@ -363,3 +363,15 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet.letter.F1 .lt-title,.sheet.letter.F1 .lt-to,.sheet.letter.F1 .lt-body,.sheet.letter.F1 .lt-end{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho",serif}
 .sheet.letter.H0 .hero,.sheet.letter.H2 .hero,.sheet.letter.H3 .hero{grid-template-columns:minmax(0,1fr) minmax(0,52%)}
 .sheet.letter.H4 .hero .meta{display:block}
+
+/* ===== 型の増築：線の太さW・見出し飾りA（W0・A0は今までと同じ） ===== */
+.sheet.W1 .hero,.sheet.W1 .kpi,.sheet.W1 .appeal,.sheet.W1 .card,.sheet.W1 .kpi div,.sheet.W1 h2{border-width:1px}
+.sheet.W2 .hero,.sheet.W2 .kpi,.sheet.W2 .appeal,.sheet.W2 .card,.sheet.W2 .kpi div,.sheet.W2 h2{border-width:3px}
+.sheet.A1 .card h3::before,.sheet.A1 .appeal .cap::before,.sheet.A1 h2::before{content:"■";font-size:.7em;margin-right:1.2mm;vertical-align:.1em}
+.sheet.A2 .card h3,.sheet.A2 .appeal .cap,.sheet.A2 h2{letter-spacing:.06em;border-bottom-style:dotted}
+.sheet.A3 .card h3,.sheet.A3 .appeal .cap,.sheet.A3 h2{border-bottom:0;border-left:4px solid #000;padding-left:1.8mm}
+.sheet.letter.W1 .hero,.sheet.letter.W1 .lt-title,.sheet.letter.W1 .lt-title span,.sheet.letter.W1 .lt-body{border-width:1px}
+.sheet.letter.W2 .hero,.sheet.letter.W2 .lt-title,.sheet.letter.W2 .lt-title span,.sheet.letter.W2 .lt-body{border-width:3px}
+.sheet.letter.A1 .lt-title::before{content:"■";font-size:.7em;margin-right:1.4mm;vertical-align:.1em}
+.sheet.letter.A2 .lt-title,.sheet.letter.A2 .lt-date{letter-spacing:.14em}
+.sheet.letter.A3 .lt-body p{text-indent:1em}
