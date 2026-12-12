@@ -13,4 +13,4 @@ PORT=8799; python3 -m http.server $PORT --bind 127.0.0.1 --directory "$W" >/dev/
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir="$W/prof" --print-to-pdf="$ROOT/tests/$OUT.pdf" --virtual-time-budget=3000 http://127.0.0.1:$PORT/ 2>/dev/null
 kill $SP; rm -rf "$W"
 pdfinfo "$ROOT/tests/$OUT.pdf" | grep Pages
-pdftoppm -r 110 -png -singlefile "$ROOT/tests/$OUT.pdf" "$ROOT/tests/$OUT"
+rm -f "$ROOT/tests/$OUT"*.png; pdftoppm -r 110 -png "$ROOT/tests/$OUT.pdf" "$ROOT/tests/$OUT"

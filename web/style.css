@@ -142,7 +142,7 @@ body{font-size:15px}
 .layout{grid-template-columns:minmax(380px,460px) 1fr;height:calc(100vh - 61px)}
 .editor{padding:0 0 0;display:flex;flex-direction:column;overflow:auto}
 /* ステップ表示 */
-.steps{list-style:none;margin:0;padding:12px 12px 10px;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
+.steps{list-style:none;margin:0;padding:12px 12px 10px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line)}
 .stepb{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;cursor:pointer;padding:6px 2px;border-radius:8px;color:var(--muted);font-size:12px;line-height:1.3}
 .stepb:hover{background:var(--soft)}
 .stepb .dot{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--panel)}
@@ -200,7 +200,7 @@ textarea.in{min-height:84px;line-height:1.6}
 .toast.err{background:#b42318}
 .toast .link{color:#fff}
 @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
-@media (max-width: 900px){.layout{grid-template-columns:1fr}.steps{grid-template-columns:repeat(5,1fr)}}
+@media (max-width: 900px){.layout{grid-template-columns:1fr}.steps{grid-template-columns:repeat(6,1fr)}}
 @media print{.toast,.stagebar{display:none !important}.paper-wrap{width:auto !important;height:auto !important}.sheet{transform:none !important}}
 @media print{.layout{display:block !important;height:auto !important}.stage{padding:0 !important;overflow:visible !important;background:#fff !important}.editor,.topbar{display:none !important}.paper-wrap{margin:0 !important}html,body{height:auto !important}}
 
@@ -313,3 +313,53 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .start .tabs .segb.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 .start .fld{display:flex;flex-direction:column;gap:4px}
 .start .err{color:#b42318;min-height:1.2em;margin:0}
+
+/* ===== 向いている生徒像・3枚の書類・送付状 ===== */
+.sheet .apw{display:block}
+.sheet .student p{font-weight:700;font-size:1.02em;white-space:pre-wrap}
+.stagebar{flex-wrap:wrap}
+.doctabs .segb{min-height:36px;padding:4px 14px;font-size:13px}
+.paper-wrap:not(.act){position:absolute;left:-12000px;top:0}
+@media print{
+  .stagebar{display:none !important}
+  body.print-one .paper-wrap:not(.act){display:none !important}
+  .paper-wrap{position:static !important;break-after:page;page-break-after:always}
+  .paper-wrap:last-child{break-after:auto;page-break-after:auto}
+  body.print-one .paper-wrap.act{break-after:auto;page-break-after:auto}
+}
+/* 送付状：どの向きでも、見出し（H）・罫線（C）・書体（F）は紹介シートと同じ企業の雰囲気にそろえる */
+.sheet.letter{padding:14mm 18mm;line-height:1.9}
+.sheet.letter .content{display:block}
+.sheet.letter .hero{margin-bottom:6mm}
+.sheet.letter .hero .meta{line-height:1.6}
+.sheet.letter .lt-to{font-size:1.1em;line-height:1.6;margin-bottom:5mm}
+.sheet.letter .lt-to .blank{display:inline-block;min-width:9em;border-bottom:1px solid #000;margin-right:.2em}
+.sheet.letter .lt-date{text-align:right;margin-bottom:3mm}
+.sheet.letter .lt-from{text-align:right;line-height:1.6;margin-bottom:6mm}
+.sheet.letter .lt-from b{display:block;font-size:1.1em}
+.sheet.letter .lt-from span{display:block}
+.sheet.letter .lt-title{text-align:center;font-weight:800;font-size:1.15em;margin:3mm 0 5mm}
+.sheet.letter .lt-body p{margin:0 0 3.2mm;white-space:pre-wrap;text-indent:0}
+.sheet.letter .lt-end{text-align:right;margin-top:2mm}
+.sheet.letter .lt-row{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
+.sheet.letter .lt-row .lt-date{margin:0 0 5mm}
+.sheet.letter .lt-foot{margin:9mm 0 0}
+.sheet.letter .lt-split{display:grid;grid-template-columns:31% minmax(0,1fr);gap:6mm}
+.sheet.letter .lt-side{border-right:1px solid #000;padding-right:4mm}
+.sheet.letter .lt-side .hero{grid-template-columns:minmax(0,1fr) !important;border:0;padding:0;margin-bottom:5mm}
+.sheet.letter .lt-side .hero .meta{border:0;padding:0;text-align:left;display:block}
+.sheet.letter .lt-side .hero>div:first-child{display:block}
+.sheet.letter .lt-side .hero .t{writing-mode:horizontal-tb;border:0;padding:0}
+.sheet.letter .lt-side .lt-date{text-align:left}
+/* 件名の形（T）：表の形と対応 */
+.sheet.letter.T0 .lt-title{border-top:1.4px solid #000;border-bottom:1.4px solid #000;padding:1.4mm 0}
+.sheet.letter.T1 .lt-title span{display:inline-block;border:1.4px solid #000;padding:1.4mm 5mm}
+.sheet.letter.T2 .lt-title{letter-spacing:.12em;text-decoration:underline;text-underline-offset:.3em}
+.sheet.letter.T3 .lt-title{text-align:left;border-left:5px solid #000;padding-left:3mm}
+/* 本文の囲み（C） */
+.sheet.letter.C1 .lt-body{border-top:2.4px solid #000;padding-top:4mm}
+.sheet.letter.C2 .lt-body{border-left:4px solid #000;padding-left:5mm}
+.sheet.letter.C3 .lt-body{border:3.4px double #000;padding:5mm}
+.sheet.letter.F1 .lt-title,.sheet.letter.F1 .lt-to,.sheet.letter.F1 .lt-body,.sheet.letter.F1 .lt-end{font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","BIZ UDPMincho",serif}
+.sheet.letter.H0 .hero,.sheet.letter.H2 .hero,.sheet.letter.H3 .hero{grid-template-columns:minmax(0,1fr) minmax(0,52%)}
+.sheet.letter.H4 .hero .meta{display:block}
