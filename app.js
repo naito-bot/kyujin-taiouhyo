@@ -656,7 +656,7 @@
     if (LL === 0) { c.appendChild(hero); c.appendChild(h('div', { cls: 'lt-row' }, to, date)); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
     else if (LL === 1) { c.appendChild(date); c.appendChild(to); c.appendChild(fromBox); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
     else if (LL === 2) { c.appendChild(date); c.appendChild(to); c.appendChild(title); c.appendChild(body); c.appendChild(end); c.appendChild(hero); hero.classList.add('lt-foot'); }
-    else { c.appendChild(h('div', { cls: 'lt-split' }, h('div', { cls: 'lt-side' }, hero, date), h('div', { cls: 'lt-main' }, to, title, body, end))); }
+    else { c.appendChild(h('div', { cls: 'lt-row lt-row3' }, to, fromBox)); c.appendChild(date); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
     fit(el, 9, 13.5, kind);
   }
 

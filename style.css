@@ -344,13 +344,6 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet.letter .lt-row{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
 .sheet.letter .lt-row .lt-date{margin:0 0 5mm}
 .sheet.letter .lt-foot{margin:9mm 0 0}
-.sheet.letter .lt-split{display:grid;grid-template-columns:31% minmax(0,1fr);gap:6mm}
-.sheet.letter .lt-side{border-right:1px solid #000;padding-right:4mm}
-.sheet.letter .lt-side .hero{grid-template-columns:minmax(0,1fr) !important;border:0;padding:0;margin-bottom:5mm}
-.sheet.letter .lt-side .hero .meta{border:0;padding:0;text-align:left;display:block}
-.sheet.letter .lt-side .hero>div:first-child{display:block}
-.sheet.letter .lt-side .hero .t{writing-mode:horizontal-tb;border:0;padding:0}
-.sheet.letter .lt-side .lt-date{text-align:left}
 /* 件名の形（T）：表の形と対応 */
 .sheet.letter.T0 .lt-title{border-top:1.4px solid #000;border-bottom:1.4px solid #000;padding:1.4mm 0}
 .sheet.letter.T1 .lt-title span{display:inline-block;border:1.4px solid #000;padding:1.4mm 5mm}
@@ -375,3 +368,8 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet.letter.A1 .lt-title::before{content:"■";font-size:.7em;margin-right:1.4mm;vertical-align:.1em}
 .sheet.letter.A2 .lt-title,.sheet.letter.A2 .lt-date{letter-spacing:.14em}
 .sheet.letter.A3 .lt-body p{text-indent:1em}
+.sheet.letter .lt-row3{align-items:flex-start;margin-bottom:3mm}
+.sheet.letter .lt-row3 .lt-from{margin:0}
+.sheet.letter .lt-row3 .lt-to{margin:0}
+.sheet.letter .lt-row3+.lt-date{text-align:left}
+.sheet.letter.H1 .hero .meta span{white-space:nowrap}
