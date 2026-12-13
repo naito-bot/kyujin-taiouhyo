@@ -92,7 +92,7 @@
       aircon: '', foreign: '', dorm: { has: '', rent: '' },
       career: '', others: '',
       catchcopy: '', student: '', appeal: [], order: [],
-      letter: { school: '', zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', lt: { first: { tone: '', shift: {}, text: {} }, known: { tone: '', shift: {}, text: {} } } },
+      letter: { schoolsFirst: '', schoolsKnown: '', zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', lt: { first: { tone: '', shift: {}, text: {} }, known: { tone: '', shift: {}, text: {} } } },
       extras: {}
     };
   }
@@ -201,13 +201,13 @@
       row('こんな生徒さんに向いています', txt('student', '（例：人と話すのが好きで、コツコツ続けられる人。先輩に素直に質問できる人）', { area: 1, max: 200 })),
       h('p', { cls: 'muted small', text: '企業紹介シートに必ず載る欄です。先生が生徒に勧めるときの手がかりになります。' })
     ]; } },
-    lt_info: { title: '送付状の差出人・宛先', ctl: function () { return [
+    lt_schools: { title: '送付する高校（まとめて入れられます）', ctl: function () { return schoolsCtl(); } },
+    lt_info: { title: '送付状の差出人・連絡先', ctl: function () { return [
       row('郵便番号', txt('letter.zip', '000-0000', { max: 10 })),
       row('住所', txt('letter.addr', '〇〇県〇〇市〇〇1-2-3', { max: 100 })),
       row('担当者の氏名（部署も）', txt('letter.person', '人事部 山田 太郎', { max: 60 })),
       row('TEL', txt('letter.tel', '000-000-0000', { max: 30 })),
       row('Mail', txt('letter.mail', 'saiyo@example.co.jp', { max: 80 })),
-      row('宛先の高校名（空欄なら、印刷して手書きできる空欄になります）', txt('letter.school', '（例：〇〇高等学校）', { max: 40 })),
       row('高卒で入社した社員が複数名在籍している', radio('letter.hs', ['はい', 'いいえ'])),
       row('会社見学を受け入れている', radio('letter.tour', ['はい', 'いいえ'])),
       h('p', { cls: 'muted small', text: 'この2つの答えで、文面の書き方が変わります。事実と違うことが載らないように、必ず選んでください。高卒の社員が「いいえ」で、昨年度の高校新卒の採用人数に0と入れてあるときは、初めて送る高校向けの文面に「高校新卒の採用は初めて」という一文が入ります。' })
@@ -337,7 +337,7 @@
     { title: '求人と試験', sub: '採用実績・募集・採用試験・面接', secs: ['lastYear', 'jobs', 'exam', 'points'] },
     { title: '会社と働き方', sub: '会社・勤務地・休日・給与・勤務時間', secs: ['company', 'place', 'holiday', 'salary', 'work', 'env', 'career'] },
     { title: 'アピール', sub: '向いている生徒像・当社の魅力・載せるカード', secs: ['student', 'appeal', 'cards'] },
-    { title: '送付状', sub: '差出人・宛先・文章（2種類）', secs: ['lt_info', 'lt_first', 'lt_known'] },
+    { title: '送付状', sub: '送付する高校・差出人・文章（2種類）', secs: ['lt_schools', 'lt_info', 'lt_first', 'lt_known'] },
     { title: '仕上げ', sub: '確認・保存・PDF', secs: ['finish'] }
   ];
   var step = 0;
@@ -416,7 +416,8 @@
       h('button', { type: 'button', cls: 'btn primary lg', onclick: function (e) { busy(e.currentTarget, save()); } }, '今すぐ保存する'),
       h('button', { type: 'button', cls: 'btn lg', onclick: function () { share(); } }, '閲覧用URLを見る'),
       h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { pdf('all'); } }, '3枚まとめてPDFにする（印刷）'),
-      h('button', { type: 'button', cls: 'btn lg', onclick: function () { pdf('one'); } }, '右に出ている1枚だけPDFにする')));
+      h('button', { type: 'button', cls: 'btn lg', onclick: function () { pdf('one'); } }, '右に出ている1枚だけPDFにする'),
+      h('button', { type: 'button', cls: 'btn lg', onclick: function () { makeZipAll(); } }, '高校ごとの送付状をZIPにまとめて作る')));
     box.appendChild(h('p', { cls: 'muted small', text: 'PDFにするときは、印刷の画面で「PDFに保存」を選んでください。用紙はA4・縦、余白は「なし」がおすすめです。3枚の中身は、①企業紹介シート ②送付状（初めての高校向け） ③送付状（関係のある高校向け）の順です。' }));
     var more = h('details', { cls: 'more' }, h('summary', { text: 'その他の操作' }), h('div', { cls: 'acc-body' },
       remote && remote.canEdit ? h('button', { type: 'button', cls: 'btn sm', text: '閲覧用URLを作り直す（今までの閲覧用URLは使えなくなります）', onclick: rotate }) : null,
@@ -641,6 +642,91 @@
   }
   function slotText(kind, slot) { var e = state.letter.lt[kind].text[slot]; return typeof e === 'string' ? e : autoSlot(kind, slot); }
 
+  // ---------- 送付する高校の一覧（箇条書きで貼り付けるだけ）→ 高校ごとの送付状をZIPにまとめる ----------
+  function parseSchools(text) {
+    var seen = {}, out = [];
+    String(text || '').split(/\r?\n|[、,，;；]/).forEach(function (l) {
+      var t = l.replace(/^[\s\u3000]*(?:[・•●○◯■□◆◇▪▫※＊*\-–—ー‐−➢▶►☆★]|[0-9０-９]{1,3}[.．)）、]|[(（][0-9０-９]{1,3}[)）])[\s\u3000]*/, '').replace(/[\s\u3000]+/g, ' ').trim();
+      t = t.replace(/(?:ご担当者様|進路指導.*|御中|様)$/, '').trim().slice(0, 40);
+      if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+    });
+    return out.slice(0, 300);
+  }
+  function previewSchool(kind) { var l = parseSchools(state.letter[kind === 'first' ? 'schoolsFirst' : 'schoolsKnown']); return l.length ? l[0] : ''; }
+  function schoolsCtl() {
+    var box = h('div', { cls: 'schools' });
+    box.appendChild(h('p', { cls: 'muted small', text: '高校名を、1行に1校ずつ入れてください。メモや表から箇条書きのまま貼り付けても、「・」や番号は自動で外れます。入れた高校の分の送付状が、ZIPでまとめてできます。' }));
+    [['schoolsFirst', '初めて送る高校', '（例）\n・〇〇高等学校\n・△△高等学校'], ['schoolsKnown', 'これまでに送ったことのある高校', '（例）\n・□□高等学校']].forEach(function (x) {
+      var ta = h('textarea', { cls: 'in ltlist', rows: 6, maxlength: 5000, placeholder: x[2] }); ta.value = state.letter[x[0]] || '';
+      var cnt = h('span', { cls: 'schoolcnt', text: parseSchools(ta.value).length + '校' });
+      ta.addEventListener('input', function () { state.letter[x[0]] = ta.value; cnt.textContent = parseSchools(ta.value).length + '校'; changed(); });
+      box.appendChild(h('div', { cls: 'row' }, h('span', { cls: 'lbl' }, x[1], ' ', cnt), ta));
+    });
+    box.appendChild(h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { makeZipAll(); } }, '高校ごとの送付状を、ZIPにまとめて作る'));
+    box.appendChild(h('p', { cls: 'muted small', text: 'ZIPの中身：高校ごとに、送付状と企業紹介シートのPDFが1つずつ入ります。ファイル名は「高校名_送付状_初めて」「高校名_企業紹介シート_初めて」「高校名_送付状_既存」のように、高校名が先頭になります。ZIPは、お使いのパソコンの中で作られます。' }));
+    return box;
+  }
+  function safeName(t) { return String(t).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '').slice(0, 60); }
+  function ymd() { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); }
+  var zipBusy = false, zipCancel = false;
+  function makeZipAll() {
+    if (zipBusy) return;
+    var first = parseSchools(state.letter.schoolsFirst), known = parseSchools(state.letter.schoolsKnown);
+    if (!first.length && !known.length) { toast('送付する高校が入っていません。高校名を入れてください', null, true); return; }
+    var m = missing(), left = m[4].length + m[3].length;
+    if (left && !confirm('まだ入っていない項目が' + left + '件あります（送付状の差出人など）。このまま作りますか。')) return;
+    if (overMsg.sheet) { toast(overMsg.sheet, null, true); return; }
+    if (!window.KT_ZIP) { toast('ZIPの部品が読み込めていません。ページを開き直してください', null, true); return; }
+    var Z = window.KT_ZIP, jobs = [];
+    first.forEach(function (n) { jobs.push({ kind: 'first', school: n, tag: '初めて' }); });
+    known.forEach(function (n) { jobs.push({ kind: 'known', school: n, tag: '既存' }); });
+    var dlg = $('zipDlg'), body = $('zipBody'); body.textContent = '';
+    var bar = h('div', { cls: 'bar' }, h('i')), msg = h('p', { cls: 'small', text: '準備しています…' }), foot = h('div', { cls: 'pop-foot' });
+    var cancel = h('button', { type: 'button', cls: 'btn', text: '中止する', onclick: function () { zipCancel = true; } }); foot.appendChild(cancel);
+    body.appendChild(h('h3', { text: 'ZIPを作っています' })); body.appendChild(bar); body.appendChild(msg); body.appendChild(foot);
+    dlg.oncancel = function (e) { e.preventDefault(); };
+    if (!dlg.open) dlg.showModal();
+    zipBusy = true; zipCancel = false; Z.resetCss();
+    var batch = $('letterBatch'), files = [], names = {};
+    function tick(i, text) { bar.firstChild.style.width = Math.round(100 * i / (jobs.length + 1)) + '%'; msg.textContent = text; return new Promise(function (r) { setTimeout(r, 20); }); }
+    function fname(dir, base) { var n = base, k = 2; while (names[dir + n]) n = base + '_' + (k++); names[dir + n] = 1; return n; }
+    function fail(e) {
+      zipBusy = false; body.textContent = ''; body.appendChild(h('h3', { text: 'ZIPを作れませんでした' }));
+      body.appendChild(h('p', { cls: 'small', text: e && e.message === 'cancel' ? '中止しました。' : 'お使いのブラウザでは、画面から画像を作れませんでした。Google Chrome か Microsoft Edge でお試しください。（' + (e && e.message ? e.message : '') + '）' }));
+      body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
+    }
+    var sheetPdf = null;
+    var chain = tick(0, '企業紹介シートを作っています…').then(function () { return Z.rasterize($('sheet'), 2); }).then(function (r) {
+      sheetPdf = Z.makePdf(r.bytes, r.w, r.h);
+    });
+    jobs.forEach(function (job, i) {
+      chain = chain.then(function () {
+        if (zipCancel) throw new Error('cancel');
+        return tick(i + 1, (i + 1) + ' / ' + jobs.length + ' 校：' + job.school + '（' + (job.kind === 'first' ? '初めて' : '既存') + '）');
+      }).then(function () {
+        renderLetter(job.kind, batch, job.school);
+        if (overMsg.batch) throw new Error('送付状の文章が長く、A4に収まりません。文章を短くしてください');
+        return Z.rasterize(batch, 2);
+      }).then(function (r) {
+        var dir = job.tag;   // フォルダーは作らない。同じ高校が両方の欄にあっても、初めて／既存で区別される
+        var base = fname(dir, safeName(job.school));   // 同じ名前の高校が2つあっても上書きしない
+        files.push({ name: base + '_送付状_' + job.tag + '.pdf', data: Z.makePdf(r.bytes, r.w, r.h) });
+        files.push({ name: base + '_企業紹介シート_' + job.tag + '.pdf', data: sheetPdf });
+      });
+    });
+    chain.then(function () {
+      var blob = Z.makeZip(files), a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = safeName(state.company || '企業') + '_送付状と企業紹介シート_' + ymd() + '.zip';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      zipBusy = false; window.__lastZip = blob;
+      body.textContent = ''; body.appendChild(h('h3', { text: 'ZIPを作りました' }));
+      body.appendChild(h('p', { cls: 'small', text: jobs.length + '校分の送付状と企業紹介シートを、ZIPにまとめました。ダウンロードのフォルダをご確認ください。' }));
+      body.appendChild(h('p', { cls: 'muted small', text: a.download }));
+      body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
+      renderSheet();
+    }).catch(function (e) { fail(e); renderSheet(); });
+  }
+
   // 文章の編集：段落ごとのカード。「別の言い回し」で型から選び直せて、自由に書き直すこともできる
   function letterBodyCtl(kind) {
     var lt = state.letter.lt[kind], box = h('div', { cls: 'ltedit' });
@@ -664,8 +750,8 @@
     });
     return box;
   }
-  function renderLetter(kind, el) {
-    var s = state, L = s.letter, D = DESIGNS[designNo()];
+  function renderLetter(kind, el, school) {
+    var s = state, L = s.letter, D = DESIGNS[designNo()], sc = school === undefined ? previewSchool(kind) : school;
     var LL = (D[0] + D[2]) % 4;
     el.className = 'sheet letter LL' + LL + ' H' + D[1] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5] + ' W' + D[6] + ' A' + D[7]; 
     el.textContent = '';
@@ -674,7 +760,7 @@
     function from() { return lines.map(function (t) { return h('span', { text: t }); }); }
     var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' })), h('div', { cls: 'meta' }, from())));
     var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
-    var to = ed('lt_info', h('div', { cls: 'lt-to' }, h('div', {}, L.school ? L.school : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
+    var to = ed('lt_schools', h('div', { cls: 'lt-to' }, h('div', {}, sc ? sc : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
     var date = ed('head', h('div', { cls: 'lt-date', text: reiwaDate(s.sendDate) }));
     var title = ed('lt_' + kind, h('div', { cls: 'lt-title' }, h('span', { text: slotText(kind, 'title') })));
     var paras = SLOTS.slice(1).map(function (x) { return slotText(kind, x[0]).replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
@@ -684,7 +770,7 @@
     else if (LL === 1) { c.appendChild(date); c.appendChild(to); c.appendChild(fromBox); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
     else if (LL === 2) { c.appendChild(date); c.appendChild(to); c.appendChild(title); c.appendChild(body); c.appendChild(end); c.appendChild(hero); hero.classList.add('lt-foot'); }
     else { c.appendChild(h('div', { cls: 'lt-row lt-row3' }, to, fromBox)); c.appendChild(date); c.appendChild(title); c.appendChild(body); c.appendChild(end); }
-    fit(el, 9, 13.5, kind);
+    fit(el, 9, 13.5, el.id === 'letterBatch' ? 'batch' : kind);
   }
 
   // 右のプレビューを、枠の幅に合わせて縮めて全体を見せる

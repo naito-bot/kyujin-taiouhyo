@@ -384,3 +384,12 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .ltcard .in{line-height:1.8}
 .ltmark{font-size:11px;color:var(--accent);font-weight:700;margin-left:4px}
 .sheet.letter .hero .co{font-size:1.9em}
+
+/* ===== 送付する高校の一覧・ZIP ===== */
+#letterBatch{position:absolute;left:-12000px;top:0;visibility:hidden}
+@media print{#letterBatch,#zipDlg{display:none !important}}
+.schools{display:flex;flex-direction:column;gap:12px}
+textarea.ltlist{min-height:130px;max-height:260px;overflow:auto;line-height:1.7}
+.schoolcnt{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700}
+.bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}

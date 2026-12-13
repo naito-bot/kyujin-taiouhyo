@@ -184,13 +184,14 @@
  },
  "student": "ものづくりに興味があり、決まった作業を丁寧に続けられる人。",
  "letter": {
-  "school": "",
   "zip": "987-0000",
   "addr": "宮城県登米市舘乃1-1",
   "person": "総務部 佐藤 花子",
   "tel": "0220-00-0000",
   "mail": "info@example.co.jp",
   "hs": "いいえ",
-  "tour": ""
+  "tour": "",
+  "schoolsFirst": "・登米高等学校\n・迫桜高校",
+  "schoolsKnown": "・佐沼高等学校"
  }
 }

@@ -183,13 +183,14 @@
  },
  "student": "人と話すのが好きで、コツコツ続けられる人。先輩に素直に質問できる人。",
  "letter": {
-  "school": "",
   "zip": "123-4567",
   "addr": "東京都千代田区みらい1-2-3",
   "person": "人事部 山田 太郎",
   "tel": "03-0000-0000",
   "mail": "saiyo@example.co.jp",
   "hs": "はい",
-  "tour": "はい"
+  "tour": "はい",
+  "schoolsFirst": "・第一高等学校\n・第二高等学校",
+  "schoolsKnown": "・第三高等学校"
  }
 }
