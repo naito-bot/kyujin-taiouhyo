@@ -643,12 +643,22 @@
   function slotText(kind, slot) { var e = state.letter.lt[kind].text[slot]; return typeof e === 'string' ? e : autoSlot(kind, slot); }
 
   // ---------- 送付する高校の一覧（箇条書きで貼り付けるだけ）→ 高校ごとの送付状をZIPにまとめる ----------
+  // 高校名をそろえる：「高校」「高等学校」を付けても付けなくても、同じ高校は1校にまとまり、
+  // 高校が重なったり（〇〇高校高等学校）、抜けたり（〇〇）しないようにする
+  var SCH_END = /(高等学校|高校|高専|高等専門学校|中等教育学校|高等部|学校|高)$/;
+  function normSchool(t) {
+    t = String(t).replace(/^[\s\u3000]*(?:[・•●○◯■□◆◇▪▫※＊*\-–—ー‐−➢▶►☆★]|[0-9０-９]{1,3}[.．)）、]|[(（][0-9０-９]{1,3}[)）])[\s\u3000]*/, '').replace(/[\s\u3000]+/g, ' ').trim();
+    t = t.replace(/(?:ご担当者様|進路指導.*|御中|様)$/, '').trim().slice(0, 40);
+    t = t.replace(/(高等学校|高校)(?:高等学校|高校)+$/, '$1').replace(/高等学$/, '高等学校').replace(/高校校$/, '高校');
+    if (t && !SCH_END.test(t)) t += '高等学校';
+    return t;
+  }
+  function schoolKey(t) { return t.replace(/\s/g, '').replace(/(高等学校|高校)$/, ''); }
   function parseSchools(text) {
     var seen = {}, out = [];
     String(text || '').split(/\r?\n|[、,，;；]/).forEach(function (l) {
-      var t = l.replace(/^[\s\u3000]*(?:[・•●○◯■□◆◇▪▫※＊*\-–—ー‐−➢▶►☆★]|[0-9０-９]{1,3}[.．)）、]|[(（][0-9０-９]{1,3}[)）])[\s\u3000]*/, '').replace(/[\s\u3000]+/g, ' ').trim();
-      t = t.replace(/(?:ご担当者様|進路指導.*|御中|様)$/, '').trim().slice(0, 40);
-      if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+      var t = normSchool(l), k = schoolKey(t);
+      if (t && k && !seen[k]) { seen[k] = 1; out.push(t); }
     });
     return out.slice(0, 300);
   }
