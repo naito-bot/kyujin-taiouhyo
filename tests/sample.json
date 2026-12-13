@@ -190,10 +190,6 @@
   "tel": "03-0000-0000",
   "mail": "saiyo@example.co.jp",
   "hs": "はい",
-  "tour": "はい",
-  "edit": {
-   "first": null,
-   "known": null
-  }
+  "tour": "はい"
  }
 }
