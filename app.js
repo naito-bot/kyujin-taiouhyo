@@ -92,7 +92,7 @@
       aircon: '', foreign: '', dorm: { has: '', rent: '' },
       career: '', others: '',
       catchcopy: '', student: '', appeal: [], order: [],
-      letter: { school: '', zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', edit: { first: null, known: null } },
+      letter: { school: '', zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', lt: { first: { tone: '', shift: {}, text: {} }, known: { tone: '', shift: {}, text: {} } } },
       extras: {}
     };
   }
@@ -111,7 +111,7 @@
     if (!o || typeof o !== 'object') return base;
     Object.keys(base).forEach(function (k) {
       if (!(k in o)) return;
-      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && k !== 'extras') base[k] = merge(base[k], o[k]);
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && k !== 'extras' && k !== 'shift' && k !== 'text') base[k] = merge(base[k], o[k]);
       else base[k] = o[k];
     });
     if (o.extras && typeof o.extras === 'object') base.extras = o.extras;
@@ -210,7 +210,7 @@
       row('宛先の高校名（空欄なら、印刷して手書きできる空欄になります）', txt('letter.school', '（例：〇〇高等学校）', { max: 40 })),
       row('高卒で入社した社員が複数名在籍している', radio('letter.hs', ['はい', 'いいえ'])),
       row('会社見学を受け入れている', radio('letter.tour', ['はい', 'いいえ'])),
-      h('p', { cls: 'muted small', text: 'この2つの答えで、文面の書き方が変わります。事実と違うことが載らないように、必ず選んでください。' })
+      h('p', { cls: 'muted small', text: 'この2つの答えで、文面の書き方が変わります。事実と違うことが載らないように、必ず選んでください。高卒の社員が「いいえ」で、昨年度の高校新卒の採用人数に0と入れてあるときは、初めて送る高校向けの文面に「高校新卒の採用は初めて」という一文が入ります。' })
     ]; } },
     lt_first: { title: '送付状（初めての高校向け）の文章', ctl: function () { return letterBodyCtl('first'); } },
     lt_known: { title: '送付状（関係のある高校向け）の文章', ctl: function () { return letterBodyCtl('known'); } },
@@ -256,7 +256,8 @@
     ]; } },
     company: { title: '会社概要・事業内容', ctl: function () { return [
       row('会社概要', txt('overview', '（例：創業1970年、従業員120名）', { area: 1 })),
-      row('事業内容', txt('business', '（例：自動車部品の製造）', { area: 1 }))
+      row('事業内容', txt('business', '（例：自動車部品の製造）', { area: 1 })),
+      h('p', { cls: 'muted small', text: '送付状の「〇〇を行っている会社です」にそのままつながるよう、「〇〇の製造」「〇〇店の運営」のように、行っていることを書いてください。' })
     ]; } },
     place: { title: '勤務地・転勤', ctl: function () { return [
       row('勤務地', txt('location', '（例：◯◯県◯◯市（本社工場））', { max: 120 })),
@@ -605,37 +606,63 @@
     var d = new Date(s + 'T00:00:00');
     return '令和' + (d.getFullYear() - 2018) + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD[d.getDay()] + '）';
   }
-  // 入力から、送付状の文章を自動で作る（段落は空白の行で区切る）
-  function autoLetter(kind) {
-    var s = state, L = s.letter, co = s.company || '（企業名）', who = L.person ? '、' + L.person : '', biz = String(s.business || '').trim() || '（事業内容）';
-    var hired = Number(String(s.lastYear.hired || '').replace(/[,，]/g, '')) || 0;
-    var tour = letterTour() === 'はい';
-    var p = [];
-    if (kind === 'first') {
-      p.push('平素より大変お世話になっております。\n' + co + 'の' + (L.person || '（担当者名）') + 'でございます。');
-      p.push('この度、来年度の高校新卒採用を予定しており、貴校の生徒様にも弊社を知っていただければと思い、会社資料を送付させていただきました。');
-      p.push('弊社は' + biz + 'を行っている会社です。' + (L.hs === 'はい' ? '現在は高校卒業後に入社した社員も多く在籍しており、未経験からでも安心して働ける環境づくりや、先輩社員によるサポート体制の整備に力を入れております。' : '') + '同封の企業紹介シートには、仕事の内容や働き方に加えて、弊社に向いている生徒像もまとめております。');
-      if (tour) p.push('また、実際の仕事内容や職場の雰囲気を知っていただけるよう、会社見学も随時受け付けております。短時間の見学や日程調整にも柔軟に対応させていただきますので、ご興味を持っていただける生徒様がいらっしゃいましたら、お気軽にご相談いただけますと幸いです。');
-      p.push('微力ではございますが、貴校生徒様の進路選択の一助となれば幸いに存じます。\nお忙しいところ恐れ入りますが、何卒よろしくお願い申し上げます。');
-    } else {
-      p.push('平素より格別のご高配を賜り、厚く御礼申し上げます。\n' + co + 'の' + (L.person || '（担当者名）') + 'でございます。');
-      p.push('さて、弊社では来春の高校新卒採用を予定しております。求人の内容を企業紹介シートにまとめ、同封いたしました。ご高覧いただければ幸いです。');
-      p.push('弊社は' + biz + 'を行っている会社です。' + (hired ? '昨年度は、高校新卒の方を' + hired + '\u2060名採用いたしました。' : '') + 'シートには、弊社に向いている生徒像や、働き方の特長も記載しております。');
-      p.push(tour ? '会社見学につきましても、ご都合に合わせて調整いたしますので、お気軽にご連絡ください。' : 'ご不明な点がございましたら、お気軽にご連絡ください。');
-      p.push('今後とも変わらぬご指導を賜りますよう、何卒よろしくお願い申し上げます。');
-    }
-    return p.join('\n\n');
+  // ---------- 送付状の文章：言い回しの型（web/letters.js）から、企業ごとに組み立てる ----------
+  var SLOTS = [['title', '件名'], ['open', 'あいさつ'], ['purpose', '来意（なぜ送るか）'], ['intro', '会社の紹介'], ['sheet', '企業紹介シートの案内'], ['tour', '見学・お問い合わせ'], ['close', '結び']];
+  var TONES = [['', 'おまかせ'], ['F', 'ていねい'], ['W', 'やわらかい'], ['C', '簡潔']];
+  function mix(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n = n ^ (n >>> 4); n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return n >>> 0; }
+  function hashStr(t) { var x = 5381; for (var i = 0; i < t.length; i++) x = (Math.imul(x, 33) + t.charCodeAt(i)) | 0; return x >>> 0; }
+  function toneOf(kind) { return state.letter.lt[kind].tone || ['F', 'W', 'C'][designNo() % 3]; }
+  // 言い回しの候補から1つ選ぶ（企業のデザイン番号から決まる。「別の言い回し」を押すと1つずつずれる）
+  function pickV(kind, slot, comp, group) {
+    var T = window.KT_LT[kind], arr = group ? (T[comp][toneOf(kind)] || T[comp].F) : T[comp];
+    var sh = state.letter.lt[kind].shift[slot] || 0;
+    return arr[(mix(designNo() * 977 + hashStr(kind + comp)) + sh) % arr.length];
   }
-  function letterText(kind) { var e = state.letter.edit[kind]; return typeof e === 'string' ? e : autoLetter(kind); }
+  var SEASON = { 1: '厳寒', 2: '立春', 3: '早春', 4: '春暖', 5: '新緑', 6: '初夏', 7: '盛夏', 8: '残暑', 9: '初秋', 10: '秋冷', 11: '晩秋', 12: '師走' };
+  var SG = { F: '貴校におかれましては、ますますご清栄のこととお慶び申し上げます。', W: '貴校におかれましては、お健やかにお過ごしのことと存じます。', C: '貴校のご清栄をお慶び申し上げます。' };
+  function fillLt(t, tone) {
+    var s = state, L = s.letter, m = /^\d{4}-(\d{2})-\d{2}$/.exec(s.sendDate || '');
+    var sg = (m ? SEASON[Number(m[1])] + 'の候、' : '') + (SG[tone] || SG.F);
+    var hired = Number(String(s.lastYear.hired || '').replace(/[,，]/g, '')) || 0;
+    return t.replace(/\{sg\}/g, sg).replace(/\{co\}/g, s.company || '（企業名）').replace(/\{person\}/g, L.person || '（担当者名）')
+      .replace(/\{biz\}/g, String(s.business || '').trim() || '（事業内容）').replace(/\{hired\}/g, hired + '⁠');
+  }
+  function autoSlot(kind, slot) {
+    var s = state, L = s.letter, hired = Number(String(s.lastYear.hired || '').replace(/[,，]/g, '')) || 0, t = '';
+    var firstCo = kind === 'first' && L.hs === 'いいえ' && String(s.lastYear.hired).trim() !== '' && hired === 0;   // 高卒の社員がいない・昨年度の高校新卒の採用が0と入力、のときだけ「初めて」と書く（初めて送る高校向けのみ）
+    if (slot === 'title') t = pickV(kind, slot, 'title', false);
+    else if (slot === 'open') t = pickV(kind, slot, 'open', true);
+    else if (slot === 'purpose') t = pickV(kind, slot, 'purpose', true) + (firstCo ? pickV(kind, slot, 'firstCo', true) : '');
+    else if (slot === 'intro') t = pickV(kind, slot, 'intro', true) + (kind === 'first' ? (L.hs === 'はい' ? pickV(kind, slot, 'hs', true) : '') : (hired ? pickV(kind, slot, 'hired', true) : ''));
+    else if (slot === 'sheet') t = pickV(kind, slot, 'sheet', true);
+    else if (slot === 'tour') t = letterTour() === 'はい' ? pickV(kind, slot, 'tour', true) : pickV(kind, slot, 'notour', true);
+    else if (slot === 'close') t = pickV(kind, slot, 'close', true);
+    return fillLt(t, toneOf(kind));
+  }
+  function slotText(kind, slot) { var e = state.letter.lt[kind].text[slot]; return typeof e === 'string' ? e : autoSlot(kind, slot); }
+
+  // 文章の編集：段落ごとのカード。「別の言い回し」で型から選び直せて、自由に書き直すこともできる
   function letterBodyCtl(kind) {
-    var edited = typeof state.letter.edit[kind] === 'string';
-    var t = h('textarea', { cls: 'in', rows: 14, maxlength: 1500 }); t.value = letterText(kind);
-    var note = h('p', { cls: 'muted small', text: edited ? '手直しした文章です。入力内容を変えても、この文章は自動では変わりません。' : '入力した内容から、自動で作った文章です。入力が済んでいれば、そのまま使えます。直したいところだけ、手直ししてください。' });
-    t.addEventListener('input', function () { state.letter.edit[kind] = t.value; note.textContent = '手直しした文章です。入力内容を変えても、この文章は自動では変わりません。'; changed(); });
-    return [
-      h('p', { cls: 'muted small', text: (kind === 'known' ? 'これまでに求人票を出した・採用実績のある高校など、関わりのある高校に送る文面です。' : '初めて求人を出す高校に送る文面です。') + '空白の行で、段落が分かれます。「拝啓」と「敬具」は自動で付きます。' }), t, note,
-      edited ? h('button', { type: 'button', cls: 'btn sm', text: '自動で作った文章に戻す', onclick: function () { state.letter.edit[kind] = null; changed(); refreshEditors(); toast('自動の文章に戻しました'); } }) : null
-    ];
+    var lt = state.letter.lt[kind], box = h('div', { cls: 'ltedit' });
+    box.appendChild(h('p', { cls: 'muted small', text: (kind === 'known' ? 'これまでに求人票を出した・採用実績のある高校など、関わりのある高校に送る文面です。' : '初めて求人を出す高校に送る文面です。') + '「拝啓」と「敬具」は自動で付きます。' }));
+    var tones = h('div', { cls: 'seg' });
+    TONES.forEach(function (t) { tones.appendChild(h('button', { type: 'button', cls: 'segb' + (lt.tone === t[0] ? ' on' : ''), text: t[1], onclick: function () { lt.tone = t[0]; changed(); refreshEditors(); } })); });
+    box.appendChild(row('文体', tones));
+    box.appendChild(h('div', { cls: 'ltbtns' },
+      h('button', { type: 'button', cls: 'btn sm', text: '↻ 全体を別の言い回しにする', onclick: function () { SLOTS.forEach(function (x) { if (typeof lt.text[x[0]] !== 'string') lt.shift[x[0]] = (lt.shift[x[0]] || 0) + 1; }); changed(); refreshEditors(); } }),
+      h('button', { type: 'button', cls: 'btn sm ghost', text: '手直しをすべて消す', onclick: function () { lt.text = {}; changed(); refreshEditors(); toast('自動の文章に戻しました'); } })));
+    SLOTS.forEach(function (x) {
+      var slot = x[0], edited = typeof lt.text[slot] === 'string';
+      var ta = h('textarea', { cls: 'in grow', rows: slot === 'title' ? 1 : 3, maxlength: 600 }); ta.value = slotText(kind, slot); setTimeout(function () { autoGrow(ta); }, 0);
+      ta.addEventListener('input', function () { lt.text[slot] = ta.value; autoGrow(ta); changed(); card.classList.add('edited'); });
+      var card = h('div', { cls: 'ltcard' + (edited ? ' edited' : ''), 'data-sec': 'lt_' + kind + '_' + slot },
+        h('div', { cls: 'ce-head' }, h('b', { text: x[1] }), h('span', { cls: 'ltmark', text: edited ? '手直し済み' : '' }), h('span', { cls: 'flex1' }),
+          h('button', { type: 'button', cls: 'btn sm', text: '↻ 別の言い回し', title: '同じ内容で、別の書き方にします', onclick: function () { lt.text[slot] = null; delete lt.text[slot]; lt.shift[slot] = (lt.shift[slot] || 0) + 1; changed(); refreshEditors(); } }),
+          edited ? h('button', { type: 'button', cls: 'btn sm ghost', text: '元に戻す', onclick: function () { delete lt.text[slot]; changed(); refreshEditors(); } }) : null),
+        ta);
+      box.appendChild(card);
+    });
+    return box;
   }
   function renderLetter(kind, el) {
     var s = state, L = s.letter, D = DESIGNS[designNo()];
@@ -649,8 +676,8 @@
     var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
     var to = ed('lt_info', h('div', { cls: 'lt-to' }, h('div', {}, L.school ? L.school : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
     var date = ed('head', h('div', { cls: 'lt-date', text: reiwaDate(s.sendDate) }));
-    var title = h('div', { cls: 'lt-title' }, h('span', { text: kind === 'first' ? '高校新卒採用に関する会社資料送付のご案内' : '高校新卒採用に関する企業紹介シート送付のご案内' }));
-    var paras = letterText(kind).split(/\n\s*\n/).map(function (t) { return t.replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
+    var title = ed('lt_' + kind, h('div', { cls: 'lt-title' }, h('span', { text: slotText(kind, 'title') })));
+    var paras = SLOTS.slice(1).map(function (x) { return slotText(kind, x[0]).replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
     var body = ed('lt_' + kind, h('div', { cls: 'lt-body' }, paras.map(function (t, i) { return h('p', { text: (i === 0 ? '拝啓　' : '') + t }); })));
     var end = h('div', { cls: 'lt-end', text: '敬具' });
     if (LL === 0) { c.appendChild(hero); c.appendChild(h('div', { cls: 'lt-row' }, to, date)); c.appendChild(title); c.appendChild(body); c.appendChild(end); }

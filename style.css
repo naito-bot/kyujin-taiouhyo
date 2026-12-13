@@ -373,3 +373,14 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 .sheet.letter .lt-row3 .lt-to{margin:0}
 .sheet.letter .lt-row3+.lt-date{text-align:left}
 .sheet.letter.H1 .hero .meta span{white-space:nowrap}
+
+/* ===== 送付状の文章の編集（段落ごとのカード） ===== */
+.ltedit{display:flex;flex-direction:column;gap:10px}
+.ltbtns{display:flex;gap:8px;flex-wrap:wrap}
+.ltcard{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;background:var(--panel);transition:border-color .15s,box-shadow .15s}
+.ltcard:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.ltcard.edited{border-left:4px solid var(--accent)}
+.ltcard .ce-head{flex-wrap:wrap;gap:6px}
+.ltcard .in{line-height:1.8}
+.ltmark{font-size:11px;color:var(--accent);font-weight:700;margin-left:4px}
+.sheet.letter .hero .co{font-size:1.9em}
