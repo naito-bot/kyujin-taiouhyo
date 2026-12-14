@@ -421,3 +421,18 @@ textarea.ltlist{min-height:130px;max-height:260px;overflow:auto;line-height:1.7}
 .areabar .ab-note{flex:1 1 100%;margin:0}
 @media print{.areabar{display:none !important}}
 .sheet .hero .areaname{font-size:1.05em;font-weight:700;margin-top:1.2mm;white-space:nowrap;word-break:keep-all}
+
+/* ===== 求人票の読み取り ===== */
+.importbox{display:flex;flex-direction:column;gap:8px}
+.imp-notes{margin:0;padding-left:18px;line-height:1.7}
+.imp-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.imp-ctl input[type=file]{flex:1 1 220px;min-width:0}
+.imp-msg{margin:0;min-height:1.2em}
+#impDlg{max-width:680px}
+.imp-list{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto;margin:8px 0}
+.imp-row{display:grid;grid-template-columns:auto 9.5em minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;line-height:1.55}
+.imp-row.has{background:#fff9e8;border-color:#e0a30b}
+.imp-l{font-weight:700}
+.imp-v{overflow-wrap:anywhere}
+.imp-tag{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:#f6dc9a;color:#6b4a00;white-space:nowrap}
+@media print{#impDlg{display:none !important}}
