@@ -221,6 +221,7 @@
       h('p', { cls: 'muted small', text: '企業紹介シートに必ず載る欄です。先生が生徒に勧めるときの手がかりになります。' })
     ]; } },
     lt_zip: { title: 'ZIPで書き出す', ctl: function () { return zipCtl(); } },
+    imp: { title: '求人票から自動入力（任意）', ctl: function () { return importCtl(); } },
     lt_info: { title: '送付状の差出人・連絡先', ctl: function () { return [
       row('郵便番号', txt('letter.zip', '000-0000', { max: 10 })),
       row('住所', txt('letter.addr', '〇〇県〇〇市〇〇1-2-3', { max: 100 })),
@@ -352,7 +353,7 @@
 
   // ---------- 左の欄（ステップ表示：5つの手順に分ける） ----------
   var STEPS = [
-    { title: '基本情報', sub: '送付日・企業名・担当者', secs: ['head'] },
+    { title: '基本情報', sub: '求人票の読み取り・送付日・企業名・担当者', secs: ['imp', 'head'] },
     { title: '求人と試験', sub: '採用実績・募集・採用試験・面接', secs: ['lastYear', 'jobs', 'exam', 'points'] },
     { title: '会社と働き方', sub: '会社・勤務地・休日・給与・勤務時間', secs: ['company', 'place', 'holiday', 'salary', 'work', 'env', 'career'] },
     { title: 'アピール', sub: '向いている生徒像・当社の魅力・載せるカード', secs: ['student', 'appeal', 'cards'] },
@@ -660,6 +661,125 @@
     return fillLt(t, toneOf(kind));
   }
   function slotText(kind, slot) { var e = state.letter.lt[kind].text[slot]; return typeof e === 'string' ? e : autoSlot(kind, slot); }
+
+  // ---------- 求人票から自動入力（AI：Claude。読み取った結果は、確かめてから入れる） ----------
+  var IMP_ERR = {
+    ai_not_ready: '求人票の読み取りは、まだ使えるように設定されていません。高卒採用バンクの担当者へご連絡ください',
+    ai_busy: '読み取りが混み合っているか、回数の上限に達しました。しばらく待ってから、もう一度お試しください',
+    ai_failed: '求人票を読み取れませんでした。ファイルを変えるか、しばらくしてからもう一度お試しください',
+    ai_refused: 'この求人票は読み取れませんでした。手入力してください',
+    bad_file: 'このファイルは読み取れません。PDF（1つ）か、写真（JPEG・PNG、5枚まで）を選んでください',
+    too_large: 'ファイルが大きすぎます。8MB以下のPDF、または写真（JPEG・PNG）を選んでください',
+    not_found: 'ログインの期限が切れました。もう一度ログインしてください', forbidden: '閲覧用の画面からは、使えません',
+    no_api: '保存先がまだ設定されていません'
+  };
+  function fileB64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { var m = /^data:([^;]*);base64,(.*)$/.exec(String(r.result)); m ? res(m[2]) : rej(new Error('bad_file')); };
+      r.onerror = function () { rej(new Error('bad_file')); }; r.readAsDataURL(file);
+    });
+  }
+  // 写真は、長いほうを2000px以内にして、JPEGにする（送る量を小さくする）
+  function shrinkPhoto(file) {
+    if (!window.createImageBitmap) return Promise.reject(new Error('bad_file'));
+    return createImageBitmap(file).then(function (bm) {
+      var k = Math.min(1, 2000 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+      var m = /^data:image\/jpeg;base64,(.*)$/.exec(c.toDataURL('image/jpeg', 0.85));
+      if (!m) throw new Error('bad_file');
+      return { mime: 'image/jpeg', data: m[1] };
+    }, function () { throw new Error('bad_file'); });
+  }
+  function readFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    if (!files.length) return Promise.reject(new Error('bad_file'));
+    var pdfs = files.filter(function (f) { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name); });
+    if (pdfs.length) {
+      if (files.length > 1) return Promise.reject(new Error('bad_file'));
+      if (files[0].size > 8 * 1024 * 1024) return Promise.reject(new Error('too_large'));
+      return fileB64(files[0]).then(function (d) { return [{ mime: 'application/pdf', data: d }]; });
+    }
+    if (files.length > 5) return Promise.reject(new Error('bad_file'));
+    return Promise.all(files.map(function (f) { return /^image\//.test(f.type) ? shrinkPhoto(f) : Promise.reject(new Error('bad_file')); }));
+  }
+  function putPath(path, v) { var ks = path.split('.'), o = state; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
+  function chipAdd(f, names, replace) {
+    if (replace) f.sel = [];
+    names.forEach(function (v) { if (f.opts.indexOf(v) < 0) f.opts.push(v); if (f.sel.indexOf(v) < 0) f.sel.push(v); });
+    f.sel.sort(function (a, b) { return f.opts.indexOf(a) - f.opts.indexOf(b); });
+  }
+  // 読み取った結果を、「入れる項目の一覧」にする（いま開いているエリアの、空の欄だけが、はじめからチェックされる）
+  function impItems(f) {
+    var it = [];
+    function str(label, val, path, unit) { if (!val) return; var cur = String(get(path) || '').trim(); it.push({ label: label, text: (unit && /^\d+$/.test(val) ? Number(val).toLocaleString('ja-JP') : val) + (unit || ''), has: !!cur, apply: function () { putPath(path, val); } }); }
+    function chip(label, names, path) { if (!names || !names.length) return; var fld = get(path); it.push({ label: label, text: names.join('・'), has: fld.sel.length > 0, apply: function () { chipAdd(fld, names, true); } }); }
+    if (f.jobs && f.jobs.length) it.push({ label: '募集職種・人数', text: f.jobs.map(function (j) { return (j.title || '（職種名なし）') + (j.count ? ' ' + j.count + '名' : '') + (j.fumon ? '（男女不問）' : (j.male || j.female) ? '（男 ' + (j.male || '0') + '名・女 ' + (j.female || '0') + '名）' : ''); }).join('／'),
+      has: state.jobs.some(function (j) { return j.title || j.count; }),
+      apply: function () { state.jobs = f.jobs.map(function (j) { return { title: j.title, count: j.count, male: j.fumon ? '' : (j.male || ''), female: j.fumon ? '' : (j.female || ''), fumon: !!j.fumon }; }); } });
+    str('企業の担当者', f.contact, 'contact');
+    str('会社概要', f.overview, 'overview'); str('事業内容', f.business, 'business'); str('勤務地', f.location, 'location');
+    str('転勤', f.transfer_has, 'transfer.has'); str('転勤の内容', f.transfer_note, 'transfer.note');
+    str('年間休日', f.holiday_days, 'holiday.days', '日'); chip('休みの曜日', f.holiday_pattern, 'holiday.pattern'); str('休日のその他', f.holiday_other, 'holiday.other'); chip('長期休暇', f.holiday_long, 'holiday.long');
+    str('基本給', f.salary_base, 'salary.base', '円'); str('賞与', f.salary_bonus, 'salary.bonus'); str('給与のその他', f.salary_other, 'salary.other');
+    str('交替勤務', f.shift_has, 'work.shift'); str('交替勤務の内容', f.shift_note, 'work.shiftNote'); str('残業（月）', f.ot_month, 'work.otMonth', '時間'); str('残業（1日）', f.ot_day, 'work.otDay', '時間');
+    str('冷暖房', f.aircon, 'aircon'); str('外国籍の方の応募', f.foreign, 'foreign'); str('寮・社宅', f.dorm_has, 'dorm.has'); str('寮・社宅の月額', f.dorm_rent, 'dorm.rent', '円');
+    chip('面接', f.exam_interview, 'exam.interview'); chip('適性検査', f.exam_aptitude, 'exam.aptitude'); chip('その他・作文', f.exam_other, 'exam.other'); chip('学科試験', f.exam_academic, 'exam.academic');
+    str('その他の条件', f.others, 'others');
+    var L = state.letter, sender = [['郵便番号', f.zip, 'zip'], ['住所', f.addr, 'addr'], ['担当者', f.person, 'person'], ['TEL', f.tel, 'tel'], ['Mail', f.mail, 'mail']].filter(function (x) { return x[1]; });
+    if (sender.length) it.push({ label: '差出人（送付状）', text: sender.map(function (x) { return x[0] + '：' + x[1]; }).join('　'), has: sender.some(function (x) { return String(L[x[2]] || '').trim(); }),
+      apply: function () { sender.forEach(function (x) { L[x[2]] = x[1]; }); } });
+    return it;
+  }
+  function showImport(f) {
+    var dlg = $('impDlg'), body = $('impBody'), items = impItems(f); body.textContent = '';
+    body.appendChild(h('h3', { text: '求人票から読み取りました' }));
+    if (!items.length) {
+      body.appendChild(h('p', { cls: 'small', text: 'この求人票からは、入れられる項目が見つかりませんでした。手入力してください。' }));
+      body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
+    } else {
+      body.appendChild(h('p', { cls: 'small', text: '読み取りには、間違いが含まれることがあります。内容を確かめてから、入れる項目にチェックを付けてください。「いまの入力あり」の項目は、チェックを付けると上書きされます。' }));
+      var list = h('div', { cls: 'imp-list' }), boxes = [];
+      items.forEach(function (x) {
+        var cb = h('input', { type: 'checkbox' }); cb.checked = !x.has; boxes.push(cb);
+        list.appendChild(h('label', { cls: 'imp-row' + (x.has ? ' has' : '') }, cb, h('span', { cls: 'imp-l', text: x.label }), h('span', { cls: 'imp-v', text: x.text }), x.has ? h('span', { cls: 'imp-tag', text: 'いまの入力あり' }) : null));
+      });
+      body.appendChild(list);
+      body.appendChild(h('p', { cls: 'muted small', text: 'いま開いているエリア（' + areaLabel(cur) + '）に入ります。向いている生徒像・当社の魅力・載せるカードなどは、手入力です。' }));
+      body.appendChild(h('div', { cls: 'pop-foot' },
+        h('button', { type: 'button', cls: 'btn', text: 'やめる', onclick: function () { dlg.close(); } }),
+        h('button', { type: 'button', cls: 'btn primary', text: 'チェックした項目を入れる', onclick: function () {
+          var n = 0; items.forEach(function (x, i) { if (boxes[i].checked) { x.apply(); n++; } });
+          dlg.close(); if (n) { changed(); refreshEditors(); toast(n + '件の項目を入れました。内容を確かめてください'); } else toast('入れる項目がありませんでした');
+        } })));
+    }
+    if (!dlg.open) dlg.showModal();
+  }
+  var impBusy = false;
+  function importCtl() {
+    var box = h('div', { cls: 'importbox' });
+    box.appendChild(h('p', { cls: 'small', text: '求人票（PDFか写真）がある企業は、読み取って、入力欄に入れられます。ない企業は、この欄を使わず、すべて手入力してください。' }));
+    box.appendChild(h('ul', { cls: 'muted small imp-notes' },
+      h('li', { text: '求人票は、読み取りのために、AnthropicのAI（Claude）に送られます。応募者の氏名など、個人情報の入った書類は入れないでください。' }),
+      h('li', { text: '読み取りには、間違いが含まれることがあります。入れる前に、内容を確かめる画面が出ます。' }),
+      h('li', { text: '入るのは、募集職種・勤務地・休日・給与・勤務時間・採用試験・送付状の差出人などです。昨年度の採用状況・向いている生徒像・当社の魅力・「載せるカード」の欄は、手入力です。' })));
+    var inp = h('input', { type: 'file', accept: 'application/pdf,image/*', multiple: 'multiple', cls: 'in', 'aria-label': '求人票のファイル' });
+    var msg = h('p', { cls: 'small imp-msg', 'aria-live': 'polite' });
+    var go = h('button', { type: 'button', cls: 'btn primary', text: '求人票を読み取る' });
+    go.addEventListener('click', function () {
+      if (impBusy) return; msg.textContent = '';
+      if (!remote || !remote.canEdit) { msg.textContent = 'ログインしてから使えます。'; return; }
+      if (!inp.files || !inp.files.length) { msg.textContent = '求人票のファイル（PDFか写真）を選んでください。'; return; }
+      impBusy = true; go.disabled = true; msg.textContent = '読み取っています…（30秒〜1分ほどかかります。画面はそのままでお待ちください）';
+      readFiles(inp.files).then(function (files) { return api({ action: 'extract', id: remote.id, key: remote.key, files: files }); })
+        .then(function (j) { msg.textContent = ''; inp.value = ''; showImport(j.fields || {}); },
+          function (e) { msg.textContent = IMP_ERR[e.message] || IMP_ERR.ai_failed; })
+        .then(function () { impBusy = false; go.disabled = false; });
+    });
+    box.appendChild(h('div', { cls: 'imp-ctl' }, inp, go)); box.appendChild(msg);
+    return box;
+  }
 
   // ---------- 送付状と企業紹介シートを、ZIPにまとめる（高校名は、どの書類にも書かない） ----------
   function zipCtl() {
