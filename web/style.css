@@ -404,3 +404,20 @@ textarea.ltlist{min-height:130px;max-height:260px;overflow:auto;line-height:1.7}
 .schrow.none{border-color:#e6b8b8;background:#fff6f6}
 .schrow.none .tag{background:#f4cccc;color:#8c1d1d}
 .schrow select{flex:1;min-width:240px}
+
+/* ===== 読みにくい改行をなくす ===== */
+.sheet,.sheet *{line-break:strict}
+@supports (word-break:auto-phrase){.sheet dd,.sheet dt,.sheet .catch,.sheet p,.sheet li,.sheet h4{word-break:auto-phrase}}
+.sheet.letter .lt-body p,.sheet td,.sheet li{text-wrap:pretty}
+/* 宛先の高校名・郵便番号・住所・担当者・TEL・Mail は、それぞれ必ず1行（途中で折り返さない） */
+.sheet.letter .nb,.sheet.letter .lt-to div{white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
+.sheet.letter .lt-row{flex-wrap:wrap}
+.sheet.letter .lt-row .lt-to{flex:0 0 auto}
+.sheet.letter .lt-row .lt-from{flex:0 1 auto;margin-left:auto}
+.sheet.letter .hero .meta{overflow-wrap:normal}
+.sheet.letter.H0 .hero,.sheet.letter.H2 .hero,.sheet.letter.H3 .hero{display:flex;flex-wrap:wrap;gap:3mm 4mm;align-items:flex-end;justify-content:space-between}
+.sheet.letter.H0 .hero>div:first-child,.sheet.letter.H2 .hero>div:first-child,.sheet.letter.H3 .hero>div:first-child{flex:1 1 auto}
+.sheet.letter.H0 .hero .meta,.sheet.letter.H2 .hero .meta,.sheet.letter.H3 .hero .meta{flex:0 1 auto;margin-left:auto}
+/* 会社名も必ず1行（折り返さない。長いときは文字を小さくして収める） */
+.sheet .hero .co{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;text-wrap:nowrap}
+.sheet.letter .hero>div:first-child{min-width:0}

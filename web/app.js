@@ -853,8 +853,9 @@
     el.className = 'sheet letter LL' + LL + ' H' + D[1] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5] + ' W' + D[6] + ' A' + D[7]; 
     el.textContent = '';
     var c = h('div', { cls: 'content' }); el.appendChild(c);
-    var lines = [L.zip || L.addr ? '〒' + (L.zip || '') + (L.addr ? '　' + L.addr : '') : '', L.person, L.tel ? 'TEL：' + L.tel : '', L.mail ? 'Mail：' + L.mail : ''].filter(Boolean);
-    function from() { return lines.map(function (t) { return h('span', { text: t }); }); }
+    // ルール：宛先の高校名・郵便番号・住所・担当者・TEL・Mail は、それぞれ必ず1行に収める（途中で折り返さない）
+    var lines = [L.zip ? '〒' + L.zip : '', L.addr, L.person, L.tel ? 'TEL：' + L.tel : '', L.mail ? 'Mail：' + L.mail : ''].filter(Boolean);
+    function from() { return lines.map(function (t) { return h('span', { cls: 'nb', text: t }); }); }
     var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' })), h('div', { cls: 'meta' }, from())));
     var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
     var to = ed('lt_schools', h('div', { cls: 'lt-to' }, h('div', {}, sc ? sc : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
@@ -899,6 +900,15 @@
     }
     for (var i = 0; i < 16; i++) { var m = (lo + hi) / 2; el.style.fontSize = m + 'pt'; if (c.scrollHeight <= avail) lo = m; else hi = m; }
     el.style.fontSize = lo + 'pt';
+    // ルール：会社名・宛先・郵便番号・住所・担当者・TEL・Mail は必ず1行。横にはみ出す項目だけ、その項目の文字を小さくして収める
+    el.querySelectorAll('.nb, .hero .co').forEach(function (n) {
+      n.style.fontSize = '';
+      var box = n.classList.contains('nb') ? n.parentElement : n, sc = 1;
+      var w = function () { return n.classList.contains('nb') ? n.getBoundingClientRect().width : n.scrollWidth; };
+      while (w() > box.clientWidth + 0.5 && sc > 0.45) { sc -= 0.03; n.style.fontSize = sc + 'em'; }
+    });
+    // 項目を小さくした分で縦がはみ出していないか、もう一度確かめる
+    if (c.scrollHeight > avail) { for (var j = 0; j < 12 && c.scrollHeight > avail && lo > minPt; j++) { lo = Math.max(minPt, lo - 0.2); el.style.fontSize = lo + 'pt'; } }
     overMsg[key] = ''; el.classList.remove('is-over');
   }
 
@@ -1021,7 +1031,20 @@
     var base = location.origin + location.pathname;
     return { edit: base + '#e=' + remote.id + '.' + remote.key, view: remote.viewKey ? base + '#v=' + remote.id + '.' + remote.viewKey : '' };
   }
-  function copy(url) { navigator.clipboard.writeText(url).then(function () { toast('URLをコピーしました'); }, function () { toast('コピーできませんでした。URLを選んでコピーしてください', null, true); }); }
+  // コピー：まず通常の方法、だめなら古い方法（選んでコピー）。それでもだめなら、URLを選んだ状態にして手でコピーしてもらう
+  function copy(url, input) {
+    function ok() { toast('URLをコピーしました'); }
+    function fallback() {
+      var done = false, host = document.querySelector('dialog[open]') || document.body, t = document.createElement('textarea');
+      t.value = url; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:0;top:0;opacity:0;width:1px;height:1px';
+      host.appendChild(t); t.select(); t.setSelectionRange(0, url.length);
+      try { done = document.execCommand('copy'); } catch (_) {}
+      host.removeChild(t);
+      if (done) ok();
+      else { if (input) { input.focus(); input.select(); } toast('自動でコピーできませんでした。URLを選んだので、Ctrl＋C（Macは⌘＋C）でコピーしてください', null, true); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
+  }
   // 画面の上に、ログイン中の企業と保存のようすを出す
   function urlBar() {
     var el = $('urlbar'); el.textContent = '';
@@ -1047,8 +1070,8 @@
       b.appendChild(h('p', { cls: 'small', text: '入力した内容は自動で保存されます。途中でパソコンを閉じても大丈夫です。続きは、このページを開いて、登録したメールアドレスとパスワードでログインしてください。' }));
     } else b.appendChild(h('h3', { text: '閲覧用URL' }));
     if (u.view) {
-      var i = h('input', { cls: 'in', readonly: true }); i.value = u.view;
-      b.appendChild(h('div', { cls: 'share' }, h('b', { text: '閲覧用URL（社内の確認・回覧用）' }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { copy(u.view); } })), h('p', { cls: 'muted small', text: '見るだけのURLです。ログインしなくても開けますが、内容は変えられません。社外には渡さないでください。' })));
+      var i = h('input', { cls: 'in', readonly: true }); i.value = u.view; i.addEventListener('focus', function () { i.select(); }); i.addEventListener('click', function () { i.select(); });
+      b.appendChild(h('div', { cls: 'share' }, h('b', { text: '閲覧用URL（社内の確認・回覧用）' }), h('div', { cls: 'exrow' }, i, h('button', { type: 'button', cls: 'btn sm', text: 'コピー', onclick: function () { copy(u.view, i); } })), h('p', { cls: 'muted small', text: '見るだけのURLです。ログインしなくても開けますが、内容は変えられません。社外には渡さないでください。' })));
     } else b.appendChild(h('p', { cls: 'muted small', text: '閲覧用URLは、「その他の操作」の「閲覧用URLを作り直す」を押すと出せます。' }));
     $('shareDlg').showModal();
   }
