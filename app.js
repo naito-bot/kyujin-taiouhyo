@@ -73,7 +73,7 @@
 
   function blank() {
     return {
-      v: 1, theme: 'hyo', size: 'm', design: -1,
+      v: 1, theme: 'hyo', size: 'm', design: -1, areaName: '',
       sendDate: '', company: '', contact: '',
       lastYear: { hired: '', male: '', female: '', applicants: '' },
       jobs: [{ title: '', count: '', male: '', female: '', fumon: false }],
@@ -99,14 +99,28 @@
 
   // ---------- 状態 ----------
   var state = blank();
+  // 募集エリア：areas の1つ1つが、シート1枚＋送付状2種類ぶんの内容（state は、いま開いているエリア）。
+  // 保存するときは、1つ目のエリアを今までどおりの形で、2つ目以降を moreAreas に入れる（古いデータは、そのまま「エリア1つ」として開ける）
+  var areas = [state], cur = 0, AREA_MAX = 40, DOC_LIMIT = 40000;
+  function docData() { var d = {}; Object.keys(areas[0]).forEach(function (k) { d[k] = areas[0][k]; }); d.moreAreas = areas.slice(1); return d; }
+  function useArea(i) { cur = i; state = areas[i]; }
+  function loadDoc(data) {
+    var d = data && typeof data === 'object' ? data : {}, first = {};
+    Object.keys(d).forEach(function (k) { if (k !== 'moreAreas') first[k] = d[k]; });
+    areas = [merge(blank(), first)];
+    (Array.isArray(d.moreAreas) ? d.moreAreas.slice(0, AREA_MAX - 1) : []).forEach(function (a) { areas.push(merge(blank(), a)); });
+    areas.forEach(function (a) { a.company = areas[0].company; a.design = areas[0].design; });
+    useArea(0); markBase();
+  }
+  function resetDoc() { areas = [blank()]; useArea(0); markBase(); }
   var remote = null; // {id, key, canEdit, viewKey}
   var DRAFT = 'kt_draft_v1';
 
-  function saveDraft() { if (remote) return; try { localStorage.setItem(DRAFT, JSON.stringify(state)); } catch (_) {} }
+  function saveDraft() { if (remote) return; try { localStorage.setItem(DRAFT, JSON.stringify(docData())); } catch (_) {} }
   function clearDraft() { try { localStorage.removeItem(DRAFT); } catch (_) {} }
   var SESS = 'kt_sess_v1';
   function saveSess() { try { sessionStorage.setItem(SESS, JSON.stringify({ id: remote.id, key: remote.key, viewKey: remote.viewKey || '', loginId: remote.loginId || '' })); } catch (_) {} }
-  function loadDraft() { try { var s = localStorage.getItem(DRAFT); if (s) state = merge(blank(), JSON.parse(s)); } catch (_) {} }
+  function loadDraft() { try { var s = localStorage.getItem(DRAFT); if (s) loadDoc(JSON.parse(s)); } catch (_) {} }
   function merge(base, o) {
     if (!o || typeof o !== 'object') return base;
     Object.keys(base).forEach(function (k) {
@@ -128,7 +142,7 @@
     changed();
   }
   var tmr;
-  function changed() { saveDraft(); renderSheet(); clearTimeout(tmr); tmr = setTimeout(function () { renderEditorValuesOnly(); }, 0); dirty = true; if (remote && remote.canEdit) { status('入力中…'); clearTimeout(autoT); autoT = setTimeout(function () { save(true).catch(function () {}); }, 1500); } }
+  function changed() { areas.forEach(function (a) { a.company = state.company; }); saveDraft(); renderSheet(); updateAreaTabs(); clearTimeout(tmr); tmr = setTimeout(function () { renderEditorValuesOnly(); }, 0); dirty = true; if (remote && remote.canEdit) { status('入力中…'); clearTimeout(autoT); autoT = setTimeout(function () { save(true).catch(function () {}); }, 1500); } }
   var autoT;
   var dirty = false;
 
@@ -183,10 +197,15 @@
 
   // 選択肢の「元からある数」を覚えておく（それより後は自分で足した物＝削除可）
   function markBase() {
-    ['exam.interview', 'exam.aptitude', 'exam.other', 'exam.academic', 'holiday.pattern', 'holiday.long'].forEach(function (p) {
-      var f = get(p); var b = blank(); var bf = p.split('.').reduce(function (o, k) { return o[k]; }, b);
-      f.base = bf.opts.length;
+    var keep = state;
+    areas.forEach(function (a) {
+      state = a;
+      ['exam.interview', 'exam.aptitude', 'exam.other', 'exam.academic', 'holiday.pattern', 'holiday.long'].forEach(function (p) {
+        var f = get(p); var b = blank(); var bf = p.split('.').reduce(function (o, k) { return o[k]; }, b);
+        f.base = bf.opts.length;
+      });
     });
+    state = keep;
   }
 
   // ---------- 項目ごとの編集部品（左の欄とポップアップで共用） ----------
@@ -514,7 +533,7 @@
     // 見出し
     var B = {};
     B.hero = (ed('head', h('div', { cls: 'hero' },
-      h('div', {}, h('div', { cls: 't', text: '企業紹介シート' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
+      h('div', {}, h('div', { cls: 't', text: '企業紹介シート' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.areaName ? h('div', { cls: 'areaname', text: '募集エリア：' + s.areaName }) : null, s.catchcopy ? h('div', { cls: 'catch', text: s.catchcopy }) : null),
       h('div', { cls: 'meta' }, h('span', { text: '送付日　' + (fmtDate(s.sendDate) || '—') }), h('span', { text: '企業の担当者　' + (s.contact || '—') })))));
     // 数字カード
     var total = s.jobs.reduce(function (a, j) { return a + (Number(j.count) || 0); }, 0);
@@ -647,7 +666,7 @@
     var box = h('div', { cls: 'schools' });
     box.appendChild(h('p', { cls: 'muted small', text: '高校名は、送付状にも企業紹介シートにも書きません。宛先は「進路指導ご担当者様」だけです。' }));
     box.appendChild(h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { makeZipAll(); } }, '送付状と企業紹介シートを、ZIPにまとめて作る'));
-    box.appendChild(h('p', { cls: 'muted small', text: 'ZIPの中身：送付状（初めての高校向け）、送付状（関係のある高校向け）、企業紹介シートのPDFが1つずつ入ります。ZIPは、お使いのパソコンの中だけで作られます（サーバーには送りません）。Google Chrome か Microsoft Edge で作ってください。' }));
+    box.appendChild(h('p', { cls: 'muted small', text: 'ZIPの中身：エリアごとに、送付状（初めての高校向け）、送付状（関係のある高校向け）、企業紹介シートのPDFが1つずつ入ります。エリアが1つなら3つです。ZIPは、お使いのパソコンの中だけで作られます（サーバーには送りません）。Google Chrome か Microsoft Edge で作ってください。' }));
     return box;
   }
   function safeName(t) { return String(t).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '').slice(0, 60); }
@@ -655,12 +674,12 @@
   var zipBusy = false, zipCancel = false;
   function makeZipAll() {
     if (zipBusy) return;
-    var m = missing(), left = m[4].length + m[3].length;
+    var keep = cur, left = 0;
+    areas.forEach(function (x, i) { useArea(i); var m = missing(); left += m[4].length + m[3].length; });
+    useArea(keep);
     if (left && !confirm('まだ入っていない項目が' + left + '件あります（送付状の差出人など）。このまま作りますか。')) return;
-    if (overMsg.sheet) { toast(overMsg.sheet, null, true); return; }
     if (!window.KT_ZIP) { toast('ZIPの部品が読み込めていません。ページを開き直してください', null, true); return; }
-    var Z = window.KT_ZIP, jobs = [];
-    jobs.push({ kind: 'first', tag: '初めて' }); jobs.push({ kind: 'known', tag: '既存' });
+    var Z = window.KT_ZIP, total = areas.length * 3, nth = 0;
     var dlg = $('zipDlg'), body = $('zipBody'); body.textContent = '';
     var bar = h('div', { cls: 'bar' }, h('i')), msg = h('p', { cls: 'small', text: '準備しています…' }), foot = h('div', { cls: 'pop-foot' });
     var cancel = h('button', { type: 'button', cls: 'btn', text: '中止する', onclick: function () { zipCancel = true; } }); foot.appendChild(cancel);
@@ -668,43 +687,51 @@
     dlg.oncancel = function (e) { e.preventDefault(); };
     if (!dlg.open) dlg.showModal();
     zipBusy = true; zipCancel = false; Z.resetCss();
-    var batch = $('letterBatch'), files = [], names = {};
-    function tick(i, text) { bar.firstChild.style.width = Math.round(100 * i / (jobs.length + 1)) + '%'; msg.textContent = text; return new Promise(function (r) { setTimeout(r, 20); }); }
-    function fname(dir, base) { var n = base, k = 2; while (names[dir + n]) n = base + '_' + (k++); names[dir + n] = 1; return n; }
+    var batch = $('letterBatch'), files = [], names = {}, many = areas.length > 1;
+    function tick(text) { bar.firstChild.style.width = Math.round(100 * nth / (total + 1)) + '%'; msg.textContent = text; nth++; return new Promise(function (r) { setTimeout(r, 20); }); }
+    function fname(base) { var n = base, k = 2; while (names[n]) n = base + '_' + (k++); names[n] = 1; return n + '.pdf'; }
+    function restore() { useArea(keep); renderSheet(); }
     function fail(e) {
       zipBusy = false; body.textContent = ''; body.appendChild(h('h3', { text: 'ZIPを作れませんでした' }));
-      body.appendChild(h('p', { cls: 'small', text: e && e.message === 'cancel' ? '中止しました。' : 'お使いのブラウザでは、画面から画像を作れませんでした。Google Chrome か Microsoft Edge でお試しください。（' + (e && e.message ? e.message : '') + '）' }));
+      body.appendChild(h('p', { cls: 'small', text: e && e.message === 'cancel' ? '中止しました。' : (e && e.userMsg) ? e.message : 'お使いのブラウザでは、画面から画像を作れませんでした。Google Chrome か Microsoft Edge でお試しください。（' + (e && e.message ? e.message : '') + '）' }));
       body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
     }
-    var sheetPdf = null;
-    var chain = tick(0, '企業紹介シートを作っています…').then(function () { return Z.rasterize($('sheet'), 2); }).then(function (r) {
-      sheetPdf = Z.makePdf(r.bytes, r.w, r.h);
-    });
-    jobs.forEach(function (job, i) {
+    function userErr(t) { var e = new Error(t); e.userMsg = true; return e; }
+    var co = safeName(areas[0].company || '企業'), chain = Promise.resolve();
+    areas.forEach(function (ar, i) {
+      var lab = many ? '（' + areaLabel(i) + '）' : '', pre = co + (many ? '_' + (safeName(ar.areaName) || 'エリア' + (i + 1)) : '');
       chain = chain.then(function () {
         if (zipCancel) throw new Error('cancel');
-        return tick(i + 1, (i + 1) + ' / ' + jobs.length + ' 送付状（' + (job.kind === 'first' ? '初めての高校向け' : '関係のある高校向け') + '）');
-      }).then(function () {
-        renderLetter(job.kind, batch);
-        if (overMsg.batch) throw new Error('送付状の文章が長く、A4に収まりません。文章を短くしてください');
-        return Z.rasterize(batch, 2);
+        useArea(i); renderSheetDoc();
+        if (overMsg.sheet) throw userErr((many ? '「' + areaLabel(i) + '」の' : '') + overMsg.sheet);
+        return tick('企業紹介シート' + lab + 'を作っています…').then(function () { return Z.rasterize($('sheet'), 2); });
       }).then(function (r) {
-        var co = safeName(state.company || '企業');
-        files.push({ name: co + '_送付状_' + job.tag + '.pdf', data: Z.makePdf(r.bytes, r.w, r.h) });
-        if (job.kind === 'first') files.push({ name: co + '_企業紹介シート.pdf', data: sheetPdf });
+        files.push({ name: fname(pre + '_企業紹介シート'), data: Z.makePdf(r.bytes, r.w, r.h) });
+      });
+      [['first', '初めて', '初めての高校向け'], ['known', '既存', '関係のある高校向け']].forEach(function (k) {
+        chain = chain.then(function () {
+          if (zipCancel) throw new Error('cancel');
+          return tick('送付状' + lab + '（' + k[2] + '）を作っています…');
+        }).then(function () {
+          useArea(i); renderLetter(k[0], batch);
+          if (overMsg.batch) throw userErr((many ? '「' + areaLabel(i) + '」の' : '') + '送付状の文章が長く、A4に収まりません。文章を短くしてください');
+          return Z.rasterize(batch, 2);
+        }).then(function (r) {
+          files.push({ name: fname(pre + '_送付状_' + k[1]), data: Z.makePdf(r.bytes, r.w, r.h) });
+        });
       });
     });
     chain.then(function () {
+      restore();
       var blob = Z.makeZip(files), a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = safeName(state.company || '企業') + '_送付状と企業紹介シート_' + ymd() + '.zip';
+      a.href = URL.createObjectURL(blob); a.download = co + '_送付状と企業紹介シート_' + ymd() + '.zip';
       document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       zipBusy = false; window.__lastZip = blob;
       body.textContent = ''; body.appendChild(h('h3', { text: 'ZIPを作りました' }));
-      body.appendChild(h('p', { cls: 'small', text: '送付状2種類と企業紹介シートを、ZIPにまとめました。ダウンロードのフォルダをご確認ください。' }));
+      body.appendChild(h('p', { cls: 'small', text: (many ? areas.length + 'エリアぶんの' : '') + '送付状2種類と企業紹介シートを、ZIPにまとめました。ダウンロードのフォルダをご確認ください。' }));
       body.appendChild(h('p', { cls: 'muted small', text: a.download }));
       body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
-      renderSheet();
-    }).catch(function (e) { fail(e); renderSheet(); });
+    }).catch(function (e) { restore(); fail(e); });
   }
 
   // 文章の編集：段落ごとのカード。「別の言い回し」で型から選び直せて、自由に書き直すこともできる
@@ -739,8 +766,8 @@
     // ルール：差出人の郵便番号・住所・担当者・TEL・Mail は、それぞれ必ず1行に収める（途中で折り返さない）
     var lines = [L.zip ? '〒' + L.zip : '', L.addr, L.person, L.tel ? 'TEL：' + L.tel : '', L.mail ? 'Mail：' + L.mail : ''].filter(Boolean);
     function from() { return lines.map(function (t) { return h('span', { cls: 'nb', text: t }); }); }
-    var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' })), h('div', { cls: 'meta' }, from())));
-    var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
+    var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' }), s.areaName ? h('div', { cls: 'areaname', text: s.areaName }) : null), h('div', { cls: 'meta' }, from())));
+    var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), s.areaName ? h('span', { cls: 'nb', text: s.areaName }) : null, from()));
     var to = h('div', { cls: 'lt-to' }, h('div', { text: '進路指導ご担当者様' }));
     var date = ed('head', h('div', { cls: 'lt-date', text: reiwaDate(s.sendDate) }));
     var title = ed('lt_' + kind, h('div', { cls: 'lt-title' }, h('span', { text: slotText(kind, 'title') })));
@@ -835,7 +862,7 @@
     if (!remote.canEdit) return Promise.resolve();
     clearTimeout(autoT);
     status('保存しています…');
-    return api({ action: 'update', id: remote.id, key: remote.key, data: state })
+    return api({ action: 'update', id: remote.id, key: remote.key, data: docData() })
       .then(function () { dirty = false; status(savedAt()); if (!quiet) toast('保存しました'); }, function (e) { if (e.message === 'not_found') { try { sessionStorage.removeItem(SESS); } catch (_) {} remote = null; urlBar(); toast('別のパソコンでログインされたため、この画面からはログアウトしました。入力した内容は保存されています。もう一度ログインしてください', null, true); showStart('login'); throw e; } status('保存できませんでした。通信を確認して、もう一度お試しください'); toast(errMsg(e), null, true); throw e; });
   }
   // 最初に、ログイン（高卒採用バンクがお伝えしたIDとパスワード。企業の自己登録はできない）
@@ -855,7 +882,7 @@
     body.appendChild(h('div', { cls: 'pop-foot' }, go));
     function done(j) {
       remote = { id: j.id, key: j.editKey, viewKey: j.viewKey || '', canEdit: true, loginId: id.i.value.trim() };
-      state = merge(blank(), j.data); markBase(); dirty = false;
+      loadDoc(j.data); dirty = false;
       clearDraft(); saveSess(); history.replaceState(null, '', location.pathname);
       d.close(); renderAll(); urlBar(); status(savedAt());
     }
@@ -875,7 +902,7 @@
   function logout() {
     var fin = function () {
       try { sessionStorage.removeItem(SESS); } catch (_) {}
-      clearDraft(); remote = null; state = blank(); markBase(); dirty = false; step = 0;
+      clearDraft(); remote = null; resetDoc(); dirty = false; step = 0;
       history.replaceState(null, '', location.pathname); renderAll(); urlBar(); status(''); showStart();
     };
     if (dirty && remote && remote.canEdit) save(true).then(fin, fin); else fin();
@@ -884,8 +911,8 @@
   function flush() {
     if (!dirty || !remote || !remote.canEdit || !window.KT_API) return;
     clearTimeout(autoT);
-    try { sessionStorage.setItem('kt_pending', JSON.stringify({ id: remote.id, data: state })); } catch (_) {}
-    try { fetch(window.KT_API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'update', id: remote.id, key: remote.key, data: state }), credentials: 'omit', referrerPolicy: 'no-referrer' }); dirty = false; } catch (_) {}
+    try { sessionStorage.setItem('kt_pending', JSON.stringify({ id: remote.id, data: docData() })); } catch (_) {}
+    try { fetch(window.KT_API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'update', id: remote.id, key: remote.key, data: docData() }), credentials: 'omit', referrerPolicy: 'no-referrer' }); dirty = false; } catch (_) {}
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('pagehide', flush);
@@ -954,7 +981,49 @@
   window.addEventListener('resize', scalePaper);
   $('zoomBtn').addEventListener('click', function () { zoomFit = !zoomFit; scalePaper(); });
 
-  function renderAll() { renderEditor(); renderSheet(); renderDocTabs(); }
+
+  // ---------- 募集エリアの切り替え・追加・削除 ----------
+  function areaLabel(i) { return String(areas[i].areaName || '').trim() || 'エリア' + (i + 1); }
+  function leftOfArea(i) { var keep = state; state = areas[i]; var n = missing().reduce(function (a, x) { return a + x.length; }, 0); state = keep; return n; }
+  var tabEls = [];
+  function tabText(i) { var n = leftOfArea(i); return areaLabel(i) + (n ? '（未入力あと' + n + '件）' : '（入力済み）'); }
+  function updateAreaTabs() { tabEls.forEach(function (b, i) { if (b && areas[i]) b.textContent = tabText(i); }); var nm = $('areaName'); if (nm) nm.classList.toggle('warn', areas.length > 1 && !String(state.areaName || '').trim()); }
+  function switchArea(i) { if ($('pop').open) $('pop').close(); useArea(i); renderAll(); }
+  function addArea() {
+    if (areas.length >= AREA_MAX) { toast('エリアは' + AREA_MAX + 'こまで作れます', null, true); return; }
+    var copy = JSON.parse(JSON.stringify(state)); copy.areaName = '';
+    if (JSON.stringify(docData()).length + JSON.stringify(copy).length > DOC_LIMIT) { toast('これ以上は保存できる量を超えるため、エリアを増やせません。入力した文章を短くするか、高卒採用バンクの担当者に別のIDの発行を依頼してください', null, true); return; }
+    areas.push(copy); useArea(areas.length - 1); changed(); renderAll();
+    toast('いまのエリアをコピーして、新しいエリアを作りました。エリア名を入れて、違う所を直してください');
+    var nm = $('areaName'); if (nm) nm.focus();
+  }
+  function removeArea() {
+    if (areas.length < 2) return;
+    if (!confirm('「' + areaLabel(cur) + '」を削除します。このエリアの入力内容は元に戻せません。よろしいですか。')) return;
+    areas.splice(cur, 1); useArea(Math.min(cur, areas.length - 1)); changed(); renderAll();
+  }
+  function renderAreaBar() {
+    var bar = $('areabar'); if (!bar) return; bar.textContent = ''; tabEls = [];
+    var ro = RO(), many = areas.length > 1;
+    bar.appendChild(h('b', { cls: 'ab-title', text: '募集エリア' }));
+    var tabs = h('div', { cls: 'seg ab-tabs', role: 'group', 'aria-label': '募集エリアの切り替え' });
+    areas.forEach(function (a, i) {
+      var b = h('button', { type: 'button', cls: 'segb' + (i === cur ? ' on' : ''), 'aria-pressed': i === cur ? 'true' : 'false', onclick: function () { switchArea(i); } }); b.textContent = tabText(i); tabEls.push(b); tabs.appendChild(b);
+    });
+    bar.appendChild(tabs);
+    if (!ro) {
+      bar.appendChild(h('button', { type: 'button', cls: 'btn sm', text: '＋ エリアを追加（いまのエリアをコピー）', onclick: addArea }));
+      var nm = h('input', { type: 'text', id: 'areaName', cls: 'in ab-name', maxlength: 30, placeholder: many ? 'このエリアの名前（例：仙台営業所）' : 'エリア名（エリアが1つだけなら空欄でOK）', 'aria-label': 'このエリアの名前' });
+      nm.value = state.areaName || '';
+      nm.addEventListener('input', function () { state.areaName = nm.value; changed(); });
+      bar.appendChild(nm);
+      if (many) bar.appendChild(h('button', { type: 'button', cls: 'btn sm danger', text: 'このエリアを削除', onclick: removeArea }));
+    }
+    if (many) bar.appendChild(h('p', { cls: 'muted small ab-note', text: 'エリアごとに、企業紹介シートと送付状2種類を作ります。いま開いているのは「' + areaLabel(cur) + '」です。ZIPには、全エリアぶんが入ります。' }));
+    $('btnPdfAll').textContent = many ? 'このエリアの3枚をPDF' : '3枚まとめてPDF';
+    updateAreaTabs();
+  }
+  function renderAll() { renderEditor(); renderSheet(); renderDocTabs(); renderAreaBar(); }
 
   // ---------- 起動 ----------
   if (window.top !== window.self) { document.body.textContent = 'このページは単独で開いてください。'; return; }
@@ -963,11 +1032,11 @@
     if (m) {
       status('読み込んでいます…');
       api({ action: 'get', id: m[2], key: m[3] }).then(function (j) {
-        state = merge(blank(), j.data); markBase();
+        loadDoc(j.data);
         remote = { id: m[2], key: m[3], canEdit: j.canEdit && m[1] === 'e', viewKey: m[1] === 'v' ? m[3] : (j.viewKey || '') };
         if (!remote.canEdit) document.body.classList.add('view-only');
         renderAll(); urlBar(); status(remote.canEdit ? '' : '閲覧用');
-      }, function (e) { status(errMsg(e)); markBase(); renderAll(); });
+      }, function (e) { status(errMsg(e)); renderAll(); });
     } else {
       var ss = null; try { ss = JSON.parse(sessionStorage.getItem(SESS) || 'null'); } catch (_) {}
       if (ss && ss.id) {
@@ -975,10 +1044,10 @@
         api({ action: 'get', id: ss.id, key: ss.key }).then(function (j) {
           remote = { id: ss.id, key: ss.key, canEdit: !!j.canEdit, viewKey: j.viewKey || ss.viewKey, loginId: ss.loginId };
           var pend = null; try { pend = JSON.parse(sessionStorage.getItem('kt_pending') || 'null'); sessionStorage.removeItem('kt_pending'); } catch (_) {}
-          state = merge(blank(), pend && pend.id === ss.id ? pend.data : j.data); markBase(); renderAll(); urlBar(); status('');
+          loadDoc(pend && pend.id === ss.id ? pend.data : j.data); renderAll(); urlBar(); status('');
           if (pend && pend.id === ss.id && remote.canEdit) save(true).catch(function () {});
-        }, function () { try { sessionStorage.removeItem(SESS); } catch (_) {} loadDraft(); markBase(); renderAll(); urlBar(); showStart('login'); });
-      } else { loadDraft(); markBase(); renderAll(); urlBar(); showStart('login'); }
+        }, function () { try { sessionStorage.removeItem(SESS); } catch (_) {} loadDraft(); renderAll(); urlBar(); showStart('login'); });
+      } else { loadDraft(); renderAll(); urlBar(); showStart('login'); }
     }
   }
   boot();
