@@ -76,7 +76,7 @@
       v: 1, theme: 'hyo', size: 'm', design: -1,
       sendDate: '', company: '', contact: '',
       lastYear: { hired: '', male: '', female: '', applicants: '' },
-      jobs: [{ title: '', count: '', school: '', male: '', female: '', fumon: false }],
+      jobs: [{ title: '', count: '', male: '', female: '', fumon: false }],
       exam: {
         changed: '', changeNote: '',
         interview: chips(['個人面接', '集団面接'], []),
@@ -92,7 +92,7 @@
       aircon: '', foreign: '', dorm: { has: '', rent: '' },
       career: '', others: '',
       catchcopy: '', student: '', appeal: [], order: [],
-      letter: { schoolsFirst: '', schoolsKnown: '', pick: {}, zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', lt: { first: { tone: '', shift: {}, text: {} }, known: { tone: '', shift: {}, text: {} } } },
+      letter: { zip: '', addr: '', person: '', tel: '', mail: '', hs: '', tour: '', lt: { first: { tone: '', shift: {}, text: {} }, known: { tone: '', shift: {}, text: {} } } },
       extras: {}
     };
   }
@@ -111,7 +111,7 @@
     if (!o || typeof o !== 'object') return base;
     Object.keys(base).forEach(function (k) {
       if (!(k in o)) return;
-      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && k !== 'extras' && k !== 'shift' && k !== 'text' && k !== 'pick') base[k] = merge(base[k], o[k]);
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]) && k !== 'extras' && k !== 'shift' && k !== 'text') base[k] = merge(base[k], o[k]);
       else base[k] = o[k];
     });
     if (o.extras && typeof o.extras === 'object') base.extras = o.extras;
@@ -201,7 +201,7 @@
       row('こんな生徒さんに向いています', txt('student', '（例：人と話すのが好きで、コツコツ続けられる人。先輩に素直に質問できる人）', { area: 1, max: 200 })),
       h('p', { cls: 'muted small', text: '企業紹介シートに必ず載る欄です。先生が生徒に勧めるときの手がかりになります。' })
     ]; } },
-    lt_schools: { title: '送付する高校（まとめて入れられます）', ctl: function () { return schoolsCtl(); } },
+    lt_zip: { title: 'ZIPで書き出す', ctl: function () { return zipCtl(); } },
     lt_info: { title: '送付状の差出人・連絡先', ctl: function () { return [
       row('郵便番号', txt('letter.zip', '000-0000', { max: 10 })),
       row('住所', txt('letter.addr', '〇〇県〇〇市〇〇1-2-3', { max: 100 })),
@@ -235,7 +235,7 @@
         var p = 'jobs.' + i + '.';
         return h('div', { cls: 'job' },
           row((i + 1) + '. 職種', txt(p + 'title', '製造スタッフ')),
-          inline(small('募集人数', txt(p + 'count', '', { num: 1 })), '名', small('本校応募可能', txt(p + 'school', '', { num: 1 })), '名'),
+          inline(small('募集人数', txt(p + 'count', '', { num: 1 })), '名'),
           inline(small('男', txt(p + 'male', '', { num: 1 })), '名', small('女', txt(p + 'female', '', { num: 1 })), '名',
             h('label', { cls: 'ck' }, (function () { var c = h('input', { type: 'checkbox' }); c.checked = !!j.fumon; c.addEventListener('change', function () { set(p + 'fumon', c.checked); }); return c; })(), '男女不問')),
           state.jobs.length > 1 ? h('button', { type: 'button', cls: 'btn sm ghost', text: 'この職種を削除', onclick: function () { state.jobs.splice(i, 1); changed(); refreshEditors(); } }) : null);
@@ -337,7 +337,7 @@
     { title: '求人と試験', sub: '採用実績・募集・採用試験・面接', secs: ['lastYear', 'jobs', 'exam', 'points'] },
     { title: '会社と働き方', sub: '会社・勤務地・休日・給与・勤務時間', secs: ['company', 'place', 'holiday', 'salary', 'work', 'env', 'career'] },
     { title: 'アピール', sub: '向いている生徒像・当社の魅力・載せるカード', secs: ['student', 'appeal', 'cards'] },
-    { title: '送付状', sub: '送付する高校・差出人・文章（2種類）', secs: ['lt_schools', 'lt_info', 'lt_first', 'lt_known'] },
+    { title: '送付状', sub: '差出人・文章（2種類）・ZIP', secs: ['lt_info', 'lt_first', 'lt_known', 'lt_zip'] },
     { title: '仕上げ', sub: '確認・保存・PDF', secs: ['finish'] }
   ];
   var step = 0;
@@ -552,7 +552,7 @@
     var left = h('div', {}, h('h2', { text: '求人と採用試験' }), dl([
       ['lastYear', '昨年度の採用', val(s.lastYear.hired, '名') + '（男子 ' + val(s.lastYear.male, '名') + '・女子 ' + val(s.lastYear.female, '名') + '）／応募者 ' + val(s.lastYear.applicants, '名')]
     ].concat(s.jobs.map(function (j, i) {
-      return ['jobs', (i + 1) + '. 職種', h('span', {}, h('b', { text: j.title || '—' }), h('br'), '募集 ' + val(j.count, '名') + '／本校応募可能 ' + val(j.school, '名') + '（' + (j.fumon ? '男女不問' : '男 ' + val(j.male, '名') + '・女 ' + val(j.female, '名')) + '）')];
+      return ['jobs', (i + 1) + '. 職種', h('span', {}, h('b', { text: j.title || '—' }), h('br'), '募集 ' + val(j.count, '名') + '（' + (j.fumon ? '男女不問' : '男 ' + val(j.male, '名') + '・女 ' + val(j.female, '名')) + '）')];
     })).concat([
       ['exam', '昨年度からの変更', (ex.changed || '—') + (ex.changed === 'あり' && ex.changeNote ? '（' + ex.changeNote + '）' : '')],
       ['exam', '面接', sel(ex.interview)], ['exam', '適性検査', sel(ex.aptitude)], ['exam', 'その他・作文', sel(ex.other)], ['exam', '学科試験', sel(ex.academic)],
@@ -642,123 +642,12 @@
   }
   function slotText(kind, slot) { var e = state.letter.lt[kind].text[slot]; return typeof e === 'string' ? e : autoSlot(kind, slot); }
 
-  // ---------- 送付する高校の一覧（箇条書きで貼り付けるだけ）→ 高校ごとの送付状をZIPにまとめる ----------
-  // ---------- 高校名を、一覧（web/schools.js）の正式名称にそろえる ----------
-  // 「高校」「高等学校」を付けても付けなくても、学科が付いていても、県立・市立が付いていても、同じ高校は正式名称1つになる。
-  // 一覧に無い名前は、種類（高等学校など）が無いときだけ「高等学校」を補って、そのまま使う
-  var SCH_TYPE = /(高等学校|高校|高専|高等専門学校|中等教育学校|義務教育学校|特別支援学校|支援学校|養護学校|専修学校|高等部|高等学園|学校|分校|高$)/;
-  var SCH_JUNK = /^(?:全日制|定時制|通信制|単位制|[^\s]{1,12}科|[^\s]{1,8}コース|[^\s]{1,8}学部)$/;
-  var schIdx = null;
-  function nfkc(t) { return String(t).normalize('NFKC').replace(/ヶ/g, 'ケ').replace(/ヵ/g, 'カ').replace(/[\s　]+/g, ' ').trim(); }
-  function cleanLine(l) {
-    var t = nfkc(l).replace(/^(?:[・•●○◯■□◆◇▪▫※＊*\-–—ー‐−➢▶►☆★]|[0-9]{1,3}[.．)、]|\([0-9]{1,3}\))\s*/, '');
-    return t.replace(/\s*(?:ご担当者様|進路指導.*|御中|様)$/, '').trim().slice(0, 60);
-  }
-  function schKey(n, prefs) {
-    n = nfkc(n).replace(/\s/g, '');
-    for (var i = 0; i < prefs.length; i++) if (n.indexOf(prefs[i]) === 0) { n = n.slice(prefs[i].length); break; }
-    n = n.replace(/^[県市都府道町村私国]?立/, '').replace(/^(?:[^\d立]{1,6}[市区町村])立/, '');
-    return n.replace(/(?:高等学校|高校)+$/, '');
-  }
-  function buildSchIdx() {
-    var data = window.KT_SCHOOLS || [], prefs = data.map(function (d) { return d[0]; });
-    schIdx = { prefs: prefs, names: {}, nameOf: {}, key: {}, list: [] };
-    data.forEach(function (d) {
-      d[1].forEach(function (name) {
-        var e = schIdx.names[name];
-        if (!e) { e = schIdx.names[name] = { name: name, prefs: [] }; schIdx.list.push(e); schIdx.nameOf[nfkc(name).replace(/\s/g, '')] = e; }
-        if (e.prefs.indexOf(d[0]) < 0) e.prefs.push(d[0]);
-      });
-    });
-    schIdx.list.forEach(function (e) { e.key = schKey(e.name, prefs); (schIdx.key[e.key] = schIdx.key[e.key] || []).push(e); });
-  }
-  function prefHint(t) { var ps = schIdx.prefs; for (var i = 0; i < ps.length; i++) if (t.indexOf(ps[i]) === 0) return ps[i]; return ''; }
-  function schCands(t) {
-    var hint = prefHint(t), k = schKey(t, schIdx.prefs), c = !k ? [] : (schIdx.key[k] || []), how = '';
-    if (!c.length && k.length >= 3) {   // 〇〇学園・〇〇学院のように、後ろを省いて入れたとき（前方一致）
-      c = schIdx.list.filter(function (e) { return e.key.indexOf(k) === 0; }).slice(0, 12); how = 'prefix';
-    }
-    if (hint && c.length > 1) { var f = c.filter(function (e) { return e.prefs.indexOf(hint) >= 0; }); if (f.length) c = f; }
-    return { c: c, how: how, k: k };
-  }
-  // 1行を解決する。status: ok（一覧と一致）／pick（複数候補・選ぶ）／none（一覧に無い・入力のまま）
-  function resolveSchool(raw) {
-    if (!schIdx) buildSchIdx();
-    var t = cleanLine(raw), id = t.replace(/\s/g, '');
-    if (!t) return null;
-    var e = schIdx.nameOf[id];
-    if (e) return { raw: t, id: id, status: 'ok', name: e.name };
-    e = schKey(id, schIdx.prefs) ? null : schIdx.nameOf[id.replace(/高校$/, '') + '高等学校'];   // 「盛岡市立」「盛岡市立高校」のように、名前の中心が無い高校
-    if (e) return { raw: t, id: id, status: 'ok', name: e.name };
-    // 学科などが後ろに付いているとき：正式名称で始まる一番長いものを探す
-    for (var L = Math.min(id.length - 1, 40); L >= 4; L--) {
-      e = schIdx.nameOf[id.slice(0, L)];
-      if (e && /^(?:全日制|定時制|通信制|単位制|.{1,14}科|.{1,10}コース)/.test(id.slice(L))) return { raw: t, id: id, status: 'ok', name: e.name + ' ' + id.slice(L), tail: ' ' + id.slice(L) };
-    }
-    var toks = t.split(' '), best = null, tail = '';
-    for (var n = toks.length; n >= 1 && !best; n--) {
-      var cand = toks.slice(0, n).join(''); if (n < toks.length && !SCH_JUNK.test(toks[n])) continue;
-      var r = schCands(cand); if (r.c.length) { best = r; tail = n < toks.length ? ' ' + toks.slice(n).join(' ') : ''; }
-    }
-    if (!best) { var mm = /^(.+?(?:高等学校|高校))([^\s]{1,12}科)$/.exec(id); if (mm) { var r2 = schCands(mm[1]); if (r2.c.length) { best = r2; tail = ' ' + mm[2]; } } }
-    if (best) {   // 学科などが入力されているときは、そのまま後ろに残す（直すのは高校名のズレだけ）
-      if (best.c.length === 1) return { raw: t, id: id, status: 'ok', name: best.c[0].name + tail, tail: tail };
-      return { raw: t, id: id, status: 'pick', tail: tail, cands: best.c.map(function (x) { return { name: x.name, prefs: x.prefs.join('・') }; }) };
-    }
-    var nm = t.replace(/\s/g, '').replace(/(高等学校|高校)(?:高等学校|高校)+$/, '$1').replace(/高等学$/, '高等学校').replace(/高校校$/, '高校');
-    if (!SCH_TYPE.test(nm)) nm += '高等学校';
-    return { raw: t, id: id, status: 'none', name: nm };
-  }
-  // 入力欄の文字 → 高校ごとの結果（同じ高校は1校にまとめる）
-  function resolveSchools(text) {
-    var seen = {}, out = [], pick = state.letter.pick || {};
-    String(text || '').split(/\r?\n|[、,，;；]/).forEach(function (l) {
-      var r = resolveSchool(l); if (!r) return;
-      if (r.status === 'pick') {
-        var ch = pick[r.id], ok = ch && r.cands.some(function (c) { return c.name === ch; });
-        if (ok) { r.name = ch + (r.tail || ''); r.picked = true; } else r.name = '';
-      }
-      var k = r.name || ('?' + r.id);
-      if (!seen[k]) { seen[k] = 1; out.push(r); }
-    });
-    return out.slice(0, 300);
-  }
-  function parseSchools(text) { return resolveSchools(text).filter(function (r) { return r.name; }).map(function (r) { return r.name; }); }
-  function previewSchool(kind) { var l = parseSchools(state.letter[kind === 'first' ? 'schoolsFirst' : 'schoolsKnown']); return l.length ? l[0] : ''; }
-  function schoolsCtl() {
+  // ---------- 送付状と企業紹介シートを、ZIPにまとめる（高校名は、どの書類にも書かない） ----------
+  function zipCtl() {
     var box = h('div', { cls: 'schools' });
-    box.appendChild(h('p', { cls: 'muted small', text: '高校名を、1行に1校ずつ入れてください。メモや表から箇条書きのまま貼り付けても大丈夫です。「高校」を付けても付けなくても、学科が付いていても、全国の高校の一覧から、正式名称に自動でそろえます。' }));
-    [['schoolsFirst', '初めて送る高校', '（例）\n・登米高校\n・迫桜'], ['schoolsKnown', 'これまでに送ったことのある高校', '（例）\n・佐沼高等学校']].forEach(function (x) {
-      var ta = h('textarea', { cls: 'in ltlist', rows: 6, maxlength: 8000, placeholder: x[2] }); ta.value = state.letter[x[0]] || '';
-      var cnt = h('span', { cls: 'schoolcnt' }), res = h('div', { cls: 'schres' });
-      function draw() {
-        var list = resolveSchools(ta.value), need = list.filter(function (r) { return r.status === 'pick' && !r.name; }).length;
-        cnt.textContent = list.filter(function (r) { return r.name; }).length + '校' + (need ? '（選んでください：' + need + '）' : '');
-        cnt.classList.toggle('warn', !!need);
-        res.textContent = '';
-        list.forEach(function (r) {
-          var row = h('div', { cls: 'schrow ' + (r.status === 'pick' && !r.name ? 'need' : r.status) });
-          if (r.status === 'pick') {
-            var sel = h('select', { cls: 'in', 'aria-label': r.raw + ' の候補' });
-            sel.appendChild(h('option', { value: '', text: '「' + r.raw + '」はどの高校ですか？' }));
-            r.cands.forEach(function (c) { var o = h('option', { value: c.name, text: c.name + '（' + c.prefs + '）' }); if (c.name + (r.tail || '') === r.name) o.selected = true; sel.appendChild(o); });
-            sel.addEventListener('change', function () { state.letter.pick = state.letter.pick || {}; if (sel.value) state.letter.pick[r.id] = sel.value; else delete state.letter.pick[r.id]; draw(); changed(); });
-            row.appendChild(h('span', { cls: 'tag', text: r.name ? '選択済み' : '複数候補' })); row.appendChild(sel);
-          } else {
-            row.appendChild(h('span', { cls: 'tag', text: r.status === 'ok' ? '正式名称' : '一覧にありません' }));
-            row.appendChild(h('b', { text: r.name }));
-            if (r.status === 'ok' && r.id !== r.name.replace(/\s/g, '')) row.appendChild(h('span', { cls: 'was', text: '← ' + r.raw }));
-            if (r.status === 'none') row.appendChild(h('span', { cls: 'was', text: '入力のまま使います。名前を確かめてください' }));
-          }
-          res.appendChild(row);
-        });
-      }
-      ta.addEventListener('input', function () { state.letter[x[0]] = ta.value; draw(); changed(); });
-      box.appendChild(h('div', { cls: 'row' }, h('span', { cls: 'lbl' }, x[1], ' ', cnt), ta, res));
-      draw();
-    });
-    box.appendChild(h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { makeZipAll(); } }, '高校ごとの送付状を、ZIPにまとめて作る'));
-    box.appendChild(h('p', { cls: 'muted small', text: 'ZIPの中身：高校ごとに、送付状と企業紹介シートのPDFが1つずつ入ります。ファイル名は「高校名_送付状_初めて」「高校名_企業紹介シート_初めて」「高校名_送付状_既存」のように、高校名（正式名称）が先頭になります。ZIPは、お使いのパソコンの中で作られます。' }));
+    box.appendChild(h('p', { cls: 'muted small', text: '高校名は、送付状にも企業紹介シートにも書きません。宛先は「進路指導ご担当者様」だけです。' }));
+    box.appendChild(h('button', { type: 'button', cls: 'btn primary lg', onclick: function () { makeZipAll(); } }, '送付状と企業紹介シートを、ZIPにまとめて作る'));
+    box.appendChild(h('p', { cls: 'muted small', text: 'ZIPの中身：送付状（初めての高校向け）、送付状（関係のある高校向け）、企業紹介シートのPDFが1つずつ入ります。ZIPは、お使いのパソコンの中だけで作られます（サーバーには送りません）。Google Chrome か Microsoft Edge で作ってください。' }));
     return box;
   }
   function safeName(t) { return String(t).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, '').slice(0, 60); }
@@ -766,17 +655,12 @@
   var zipBusy = false, zipCancel = false;
   function makeZipAll() {
     if (zipBusy) return;
-    var first = parseSchools(state.letter.schoolsFirst), known = parseSchools(state.letter.schoolsKnown);
-    var unsure = resolveSchools(state.letter.schoolsFirst).concat(resolveSchools(state.letter.schoolsKnown)).filter(function (r) { return r.status === 'pick' && !r.name; });
-    if (unsure.length) { toast('どの高校か選んでいない名前が' + unsure.length + '件あります（「' + unsure[0].raw + '」など）。送付状の画面で選んでください', null, true); return; }
-    if (!first.length && !known.length) { toast('送付する高校が入っていません。高校名を入れてください', null, true); return; }
     var m = missing(), left = m[4].length + m[3].length;
     if (left && !confirm('まだ入っていない項目が' + left + '件あります（送付状の差出人など）。このまま作りますか。')) return;
     if (overMsg.sheet) { toast(overMsg.sheet, null, true); return; }
     if (!window.KT_ZIP) { toast('ZIPの部品が読み込めていません。ページを開き直してください', null, true); return; }
     var Z = window.KT_ZIP, jobs = [];
-    first.forEach(function (n) { jobs.push({ kind: 'first', school: n, tag: '初めて' }); });
-    known.forEach(function (n) { jobs.push({ kind: 'known', school: n, tag: '既存' }); });
+    jobs.push({ kind: 'first', tag: '初めて' }); jobs.push({ kind: 'known', tag: '既存' });
     var dlg = $('zipDlg'), body = $('zipBody'); body.textContent = '';
     var bar = h('div', { cls: 'bar' }, h('i')), msg = h('p', { cls: 'small', text: '準備しています…' }), foot = h('div', { cls: 'pop-foot' });
     var cancel = h('button', { type: 'button', cls: 'btn', text: '中止する', onclick: function () { zipCancel = true; } }); foot.appendChild(cancel);
@@ -799,16 +683,15 @@
     jobs.forEach(function (job, i) {
       chain = chain.then(function () {
         if (zipCancel) throw new Error('cancel');
-        return tick(i + 1, (i + 1) + ' / ' + jobs.length + ' 校：' + job.school + '（' + (job.kind === 'first' ? '初めて' : '既存') + '）');
+        return tick(i + 1, (i + 1) + ' / ' + jobs.length + ' 送付状（' + (job.kind === 'first' ? '初めての高校向け' : '関係のある高校向け') + '）');
       }).then(function () {
-        renderLetter(job.kind, batch, job.school);
+        renderLetter(job.kind, batch);
         if (overMsg.batch) throw new Error('送付状の文章が長く、A4に収まりません。文章を短くしてください');
         return Z.rasterize(batch, 2);
       }).then(function (r) {
-        var dir = job.tag;   // フォルダーは作らない。同じ高校が両方の欄にあっても、初めて／既存で区別される
-        var base = fname(dir, safeName(job.school.replace(/\s+/g, '_')));   // 同じ名前の高校が2つあっても上書きしない
-        files.push({ name: base + '_送付状_' + job.tag + '.pdf', data: Z.makePdf(r.bytes, r.w, r.h) });
-        files.push({ name: base + '_企業紹介シート_' + job.tag + '.pdf', data: sheetPdf });
+        var co = safeName(state.company || '企業');
+        files.push({ name: co + '_送付状_' + job.tag + '.pdf', data: Z.makePdf(r.bytes, r.w, r.h) });
+        if (job.kind === 'first') files.push({ name: co + '_企業紹介シート.pdf', data: sheetPdf });
       });
     });
     chain.then(function () {
@@ -817,7 +700,7 @@
       document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
       zipBusy = false; window.__lastZip = blob;
       body.textContent = ''; body.appendChild(h('h3', { text: 'ZIPを作りました' }));
-      body.appendChild(h('p', { cls: 'small', text: jobs.length + '校分の送付状と企業紹介シートを、ZIPにまとめました。ダウンロードのフォルダをご確認ください。' }));
+      body.appendChild(h('p', { cls: 'small', text: '送付状2種類と企業紹介シートを、ZIPにまとめました。ダウンロードのフォルダをご確認ください。' }));
       body.appendChild(h('p', { cls: 'muted small', text: a.download }));
       body.appendChild(h('div', { cls: 'pop-foot' }, h('button', { type: 'button', cls: 'btn primary', text: '閉じる', onclick: function () { dlg.close(); } })));
       renderSheet();
@@ -847,18 +730,18 @@
     });
     return box;
   }
-  function renderLetter(kind, el, school) {
-    var s = state, L = s.letter, D = DESIGNS[designNo()], sc = school === undefined ? previewSchool(kind) : school;
+  function renderLetter(kind, el) {
+    var s = state, L = s.letter, D = DESIGNS[designNo()];
     var LL = (D[0] + D[2]) % 4;
     el.className = 'sheet letter LL' + LL + ' H' + D[1] + ' T' + D[3] + ' C' + D[4] + ' F' + D[5] + ' W' + D[6] + ' A' + D[7]; 
     el.textContent = '';
     var c = h('div', { cls: 'content' }); el.appendChild(c);
-    // ルール：宛先の高校名・郵便番号・住所・担当者・TEL・Mail は、それぞれ必ず1行に収める（途中で折り返さない）
+    // ルール：差出人の郵便番号・住所・担当者・TEL・Mail は、それぞれ必ず1行に収める（途中で折り返さない）
     var lines = [L.zip ? '〒' + L.zip : '', L.addr, L.person, L.tel ? 'TEL：' + L.tel : '', L.mail ? 'Mail：' + L.mail : ''].filter(Boolean);
     function from() { return lines.map(function (t) { return h('span', { cls: 'nb', text: t }); }); }
     var hero = ed('lt_info', h('div', { cls: 'hero' }, h('div', {}, h('div', { cls: 't', text: '送付状' }), h('div', { cls: 'co', text: s.company || '（企業名）' })), h('div', { cls: 'meta' }, from())));
     var fromBox = ed('lt_info', h('div', { cls: 'lt-from' }, h('b', { text: s.company || '（企業名）' }), from()));
-    var to = ed('lt_schools', h('div', { cls: 'lt-to' }, h('div', {}, sc ? sc : [h('span', { cls: 'blank' }), '高校']), h('div', { text: '進路指導ご担当者様' })));
+    var to = h('div', { cls: 'lt-to' }, h('div', { text: '進路指導ご担当者様' }));
     var date = ed('head', h('div', { cls: 'lt-date', text: reiwaDate(s.sendDate) }));
     var title = ed('lt_' + kind, h('div', { cls: 'lt-title' }, h('span', { text: slotText(kind, 'title') })));
     var paras = SLOTS.slice(1).map(function (x) { return slotText(kind, x[0]).replace(/^\s+|\s+$/g, ''); }).filter(Boolean);
@@ -943,7 +826,7 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
   }
-  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'ログインの期限が切れました。もう一度ログインしてください', login_failed: 'メールアドレスまたはパスワードが違います。もう一度ご確認ください', locked: '何度も間違えたため、15分間ログインできません。15分たってから、もう一度お試しください', id_taken: 'このメールアドレスは登録済みです。「2回目から（ログイン）」のタブからログインしてください', bad_id: 'ログインIDには、メールアドレスを入力してください', bad_pw: 'パスワードは8文字以上にしてください', forbidden: '閲覧用のURLでは保存できません', no_company: '企業名を入力してください' };
+  var ERR = { no_api: '保存先がまだ設定されていません（下書きはこのブラウザに残っています）', busy: '混み合っています。少し待ってからもう一度お試しください', too_large: '入力が長すぎて保存できません。文章を短くしてからもう一度お試しください', not_found: 'ログインの期限が切れました。もう一度ログインしてください', login_failed: 'ログインIDまたはパスワードが違います。もう一度ご確認ください。', locked: '何度も間違えたため、15分間ログインできません。15分たってから、もう一度お試しください', id_taken: 'このメールアドレスは登録済みです。「2回目から（ログイン）」のタブからログインしてください', bad_id: 'ログインIDには、メールアドレスを入力してください', bad_pw: 'パスワードは8文字以上にしてください', forbidden: '閲覧用のURLでは保存できません', no_company: '企業名を入力してください' };
   function errMsg(e) { return ERR[e.message] || '保存できませんでした。通信状況を確かめて、もう一度お試しください'; }
   function setHash(id, key) { history.replaceState(null, '', location.pathname + '#e=' + id + '.' + key); }
 
@@ -955,66 +838,45 @@
     return api({ action: 'update', id: remote.id, key: remote.key, data: state })
       .then(function () { dirty = false; status(savedAt()); if (!quiet) toast('保存しました'); }, function (e) { if (e.message === 'not_found') { try { sessionStorage.removeItem(SESS); } catch (_) {} remote = null; urlBar(); toast('別のパソコンでログインされたため、この画面からはログアウトしました。入力した内容は保存されています。もう一度ログインしてください', null, true); showStart('login'); throw e; } status('保存できませんでした。通信を確認して、もう一度お試しください'); toast(errMsg(e), null, true); throw e; });
   }
-  // 最初に、はじめての企業は登録、2回目からはログイン
-  function showStart(mode) {
+  // 最初に、ログイン（高卒採用バンクがお伝えしたIDとパスワード。企業の自己登録はできない）
+  function showStart() {
     var d = $('startDlg'), body = $('startBody');
-    mode = mode || 'login';
     body.textContent = '';
     var msg = h('p', { cls: 'err small', 'aria-live': 'polite' });
-    function field(label, attrs, note) { var i = h('input', attrs); i.className = 'in'; return { el: h('label', { cls: 'fld' }, h('span', { cls: 'lbl', text: label }), i, note ? h('span', { cls: 'muted small', text: note }) : null), i: i }; }
-    var tabs = h('div', { cls: 'seg tabs' },
-      h('button', { type: 'button', cls: 'segb' + (mode === 'login' ? ' on' : ''), text: '2回目から（ログイン）', onclick: function () { showStart('login'); } }),
-      h('button', { type: 'button', cls: 'segb' + (mode === 'reg' ? ' on' : ''), text: 'はじめて使う（登録）', onclick: function () { showStart('reg'); } }));
+    function field(label, attrs) { var i = h('input', attrs); i.className = 'in'; return { el: h('label', { cls: 'fld' }, h('span', { cls: 'lbl', text: label }), i), i: i }; }
     body.appendChild(h('h3', { text: '求人対応表をつくる' }));
-    body.appendChild(tabs);
-    var co, id, pw, pw2;
-    if (mode === 'reg') {
-      body.appendChild(h('p', { cls: 'small', text: '企業名、ログインに使うメールアドレス、パスワードを入力してください。次回からは、このメールアドレスとパスワードでログインして、続きから入力できます。' }));
-      co = field('企業名', { autocomplete: 'organization', placeholder: '例：株式会社みらい工業' }); co.i.value = state.company || '';
-      id = field('ログインID（担当者のメールアドレス）', { type: 'email', autocomplete: 'username', placeholder: '例：tanaka@example.co.jp' });
-      pw = field('パスワード（8文字以上）', { type: 'password', autocomplete: 'new-password' }, '忘れたときは、高卒採用バンクの担当者へご連絡ください。');
-      pw2 = field('パスワード（確認のため、もう一度）', { type: 'password', autocomplete: 'new-password' });
-      [co, id, pw, pw2].forEach(function (f) { body.appendChild(f.el); });
-    } else {
-      body.appendChild(h('p', { cls: 'small', text: '登録したメールアドレスとパスワードを入力してください。' }));
-      id = field('ログインID（メールアドレス）', { type: 'email', autocomplete: 'username' });
-      pw = field('パスワード', { type: 'password', autocomplete: 'current-password' });
-      [id, pw].forEach(function (f) { body.appendChild(f.el); });
-    }
-    var go = h('button', { type: 'button', cls: 'btn primary lg', text: mode === 'reg' ? '登録してはじめる' : 'ログイン' });
+    body.appendChild(h('p', { cls: 'small', text: '高卒採用バンクからお伝えした、ログインIDとパスワードを入力してください。' }));
+    var id = field('ログインID', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' });
+    var pw = field('パスワード', { type: 'password', autocomplete: 'current-password' });
+    [id, pw].forEach(function (f) { body.appendChild(f.el); });
+    body.appendChild(h('p', { cls: 'muted small', text: '忘れたときは、高卒採用バンクの担当者へご連絡ください。' }));
+    var go = h('button', { type: 'button', cls: 'btn primary lg', text: 'ログイン' });
     body.appendChild(msg);
     body.appendChild(h('div', { cls: 'pop-foot' }, go));
-    function done(j, first) {
+    function done(j) {
       remote = { id: j.id, key: j.editKey, viewKey: j.viewKey || '', canEdit: true, loginId: id.i.value.trim() };
       state = merge(blank(), j.data); markBase(); dirty = false;
       clearDraft(); saveSess(); history.replaceState(null, '', location.pathname);
       d.close(); renderAll(); urlBar(); status(savedAt());
-      if (first) share(true);
     }
     function submit() {
       msg.textContent = '';
-      if (mode === 'reg') {
-        if (!co.i.value.trim()) { msg.textContent = '企業名を入力してください'; co.i.focus(); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(id.i.value.trim())) { msg.textContent = 'ログインIDには、メールアドレスを入力してください'; id.i.focus(); return; }
-        if (pw.i.value.length < 8) { msg.textContent = 'パスワードは8文字以上にしてください'; pw.i.focus(); return; }
-        if (pw.i.value !== pw2.i.value) { msg.textContent = '確認のパスワードが一致しません'; pw2.i.focus(); return; }
-        state.company = co.i.value.trim();
-      }
-      go.disabled = true; msg.textContent = mode === 'reg' ? '登録しています…' : 'ログインしています…';
-      var req = mode === 'reg' ? { action: 'register', loginId: id.i.value.trim(), password: pw.i.value, pool: NDESIGN, data: state } : { action: 'login', loginId: id.i.value.trim(), password: pw.i.value };
-      api(req).then(function (j) { done(j, mode === 'reg'); }, function (e) { msg.textContent = errMsg(e); }).then(function () { go.disabled = false; });
+      if (!id.i.value.trim()) { msg.textContent = 'ログインIDを入力してください'; id.i.focus(); return; }
+      if (!pw.i.value) { msg.textContent = 'パスワードを入力してください'; pw.i.focus(); return; }
+      go.disabled = true; msg.textContent = 'ログインしています…';
+      api({ action: 'login', loginId: id.i.value.trim(), password: pw.i.value }).then(function (j) { done(j); }, function (e) { msg.textContent = errMsg(e); }).then(function () { go.disabled = false; });
     }
     go.onclick = submit;
     body.onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT') { e.preventDefault(); submit(); } };
     d.oncancel = function (e) { e.preventDefault(); };
     if (!d.open) d.showModal();
-    setTimeout(function () { (mode === 'reg' ? co : id).i.focus(); }, 50);
+    setTimeout(function () { id.i.focus(); }, 50);
   }
   function logout() {
     var fin = function () {
       try { sessionStorage.removeItem(SESS); } catch (_) {}
       clearDraft(); remote = null; state = blank(); markBase(); dirty = false; step = 0;
-      history.replaceState(null, '', location.pathname); renderAll(); urlBar(); status(''); showStart('login');
+      history.replaceState(null, '', location.pathname); renderAll(); urlBar(); status(''); showStart();
     };
     if (dirty && remote && remote.canEdit) save(true).then(fin, fin); else fin();
   }
