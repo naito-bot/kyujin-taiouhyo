@@ -388,22 +388,10 @@ textarea.in.grow{resize:none;overflow:hidden;min-height:42px;line-height:1.6}
 /* ===== 送付する高校の一覧・ZIP ===== */
 #letterBatch{position:absolute;left:-12000px;top:0;visibility:hidden}
 @media print{#letterBatch,#zipDlg{display:none !important}}
-.schools{display:flex;flex-direction:column;gap:12px}
 textarea.ltlist{min-height:130px;max-height:260px;overflow:auto;line-height:1.7}
-.schoolcnt{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700}
 .bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
 
-.schoolcnt.warn{background:#fdecec;color:#b3261e}
-.schres{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:260px;overflow:auto}
-.schrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 10px;border:1px solid var(--line,#e2e2e2);border-radius:8px;font-size:13px}
-.schrow .tag{flex:none;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--accent)}
-.schrow .was{color:#777;font-size:12px}
-.schrow.pick,.schrow.need{border-color:#e0a30b;background:#fff9e8}
-.schrow.pick .tag,.schrow.need .tag{background:#f6dc9a;color:#6b4a00}
-.schrow.none{border-color:#e6b8b8;background:#fff6f6}
-.schrow.none .tag{background:#f4cccc;color:#8c1d1d}
-.schrow select{flex:1;min-width:240px}
 
 /* ===== 読みにくい改行をなくす ===== */
 .sheet,.sheet *{line-break:strict}
@@ -421,3 +409,4 @@ textarea.ltlist{min-height:130px;max-height:260px;overflow:auto;line-height:1.7}
 /* 会社名も必ず1行（折り返さない。長いときは文字を小さくして収める） */
 .sheet .hero .co{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;text-wrap:nowrap}
 .sheet.letter .hero>div:first-child{min-width:0}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;line-height:1.6;font-size:13px}.chk input{margin-top:4px}
