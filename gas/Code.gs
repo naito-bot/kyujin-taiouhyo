@@ -212,8 +212,12 @@ function leftCount_(s){
 function summary_(json){
   var s; try { s = JSON.parse(json); } catch(e){ return { left: -1 }; }
   var L = s.letter || {}, jobs = (s.jobs || []).filter(function(j){ return j.title || j.count; });
+  var more = Array.isArray(s.moreAreas) ? s.moreAreas.filter(function(x){ return x && typeof x === 'object'; }).slice(0, 40) : [];
+  var left = leftCount_(s); more.forEach(function(x){ left += leftCount_(x); });
   return {
-    left: leftCount_(s),
+    left: left,
+    areas: 1 + more.length,
+    areaNames: [s].concat(more).map(function(x){ return t_(x.areaName, 30); }),
     jobs: jobs.slice(0, 6).map(function(j){ return t_(j.title, 40) + (j.count ? '（' + t_(j.count, 12) + '）' : ''); }),
     person: t_(L.person, 40), tel: t_(L.tel, 30), mail: t_(L.mail, 80),
     addr: t_((L.zip ? '〒' + L.zip + ' ' : '') + (L.addr || ''), 120),

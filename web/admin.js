@@ -120,6 +120,7 @@
   function detail(r) {
     var s = r.s || {}, dl = h('dl');
     function add(k, v) { if (v === '' || v == null || (Array.isArray(v) && !v.length)) return; dl.appendChild(h('dt', { text: k })); dl.appendChild(h('dd', { text: Array.isArray(v) ? v.join('、') : v })); }
+    if (s.areas > 1) add('募集エリア（' + s.areas + 'つ）', (s.areaNames || []).map(function (t, i) { return t || 'エリア' + (i + 1); }));
     add('募集職種', s.jobs); add('向いている生徒像', s.student); add('ひとことキャッチ', s.catchcopy);
     add('勤務地', s.location); add('基本給', s.base); add('年間休日', s.days); add('昨年度の採用人数', s.lastYear);
     add('差出人（送付状）', [s.person, s.tel, s.mail].filter(Boolean).join('　')); add('差出人の住所', s.addr);
@@ -149,7 +150,7 @@
       list.forEach(function (r) {
         var s = r.s || {}, op = r.id === openId;
         tbody.appendChild(h('tr', { cls: 'row' },
-          h('td', { cls: 'nm', text: r.company || '（企業名なし）' }),
+          h('td', { cls: 'nm' }, r.company || '（企業名なし）', s.areas > 1 ? h('div', { cls: 'ad-muted', text: '募集エリア ' + s.areas + 'つ' }) : null),
           h('td', { text: r.contact || '' }),
           h('td', { text: (r.created || '').slice(0, 10) }),
           h('td', {}, (r.updated || '').slice(0, 16), h('div', { cls: 'ad-muted', text: r.count + '回保存' })),
@@ -176,12 +177,12 @@
 
   // ---------- CSV ----------
   function csv() {
-    var head = ['企業名', 'ログインID', 'パスワード', '企業の担当者', '登録日時', '最終更新', '保存回数', '進み具合', 'デザイン番号', '募集職種', '差出人', 'TEL', 'Mail', '住所', '閲覧用URL'];
+    var head = ['企業名', 'ログインID', 'パスワード', '企業の担当者', '登録日時', '最終更新', '保存回数', '進み具合', '募集エリア数', 'デザイン番号', '募集職種', '差出人', 'TEL', 'Mail', '住所', '閲覧用URL'];
     function esc(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
     var lines = [head.map(esc).join(',')];
     visible().forEach(function (r) {
       var s = r.s || {}, n = left(r);
-      lines.push([r.company, r.loginId, r.password, r.contact, r.created, r.updated, r.count, n === 0 ? '入力完了' : n > 0 ? 'あと' + n + '件' : '', r.design == null ? '' : r.design + 1, (s.jobs || []).join('、'), s.person, s.tel, s.mail, s.addr, r.url].map(esc).join(','));
+      lines.push([r.company, r.loginId, r.password, r.contact, r.created, r.updated, r.count, n === 0 ? '入力完了' : n > 0 ? 'あと' + n + '件' : '', s.areas || 1, r.design == null ? '' : r.design + 1, (s.jobs || []).join('、'), s.person, s.tel, s.mail, s.addr, r.url].map(esc).join(','));
     });
     var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
     var a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: '求人対応表_企業一覧_' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.csv' });
